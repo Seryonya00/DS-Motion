@@ -24,89 +24,48 @@ export function Thumb({ item, w = 800, className = '', style, alt }) {
   );
 }
 
-/* Веер карточек на главной */
-export function HeroFan({ items }) {
+/* Монитор с избранными работами и лентой кадров на главной */
+export function Showreel({ items }) {
   const n = items.length;
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
 
   useEffect(() => {
     if (paused || n < 2) return undefined;
-    const t = setInterval(() => setI((v) => (v + 1) % n), 4800);
-    return () => clearInterval(t);
-  }, [paused, n]);
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+    const t = setTimeout(() => setI((v) => (v + 1) % n), 5000);
+    return () => clearTimeout(t);
+  }, [i, paused, n]);
 
   if (!n) return null;
-  const half = Math.floor(n / 2);
-  const rel = (k) => {
-    let d = (k - i) % n;
-    if (d < 0) d += n;
-    if (d > half) d -= n;
-    return d;
-  };
-  const go = (d) => setI((v) => (v + d + n) % n);
-  const cur = items[i];
+  const k = i % n;
+  const cur = items[k];
 
   return (
-    <div
-      className="fan"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-    >
-      <div className="fan-stage">
-        {items.map((it, k) => {
-          const d = rel(k);
-          const a = Math.abs(d);
-          const vis = a <= 2;
-          return (
-            <div
-              key={it.id}
-              className={`fan-card${d === 0 ? ' is-active' : ''}`}
-              style={{
-                transform: `translateX(${d * 60}%) translateZ(${-a * 150}px) rotateY(${-d * 17}deg) scale(${1 - a * 0.07})`,
-                zIndex: 10 - a,
-                opacity: vis ? 1 - a * 0.2 : 0,
-                pointerEvents: vis ? 'auto' : 'none',
-              }}
-            >
-              <Thumb item={it} w={700} className="fan-img" />
-              {d === 0 ? (
-                <Link href={`/c/${it.catId}`} className="fan-hit" aria-label={`Open ${it.catTitle}`} />
-              ) : (
-                <button type="button" className="fan-hit" onClick={() => setI(k)} aria-label={`Show ${it.title}`} />
-              )}
-              {d === 0 && (
-                <div className="fan-cap">
-                  <strong>{it.catTitle}</strong>
-                  <span>{it.title}</span>
-                </div>
-              )}
-            </div>
-          );
-        })}
+    <div className="reel" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
+      <Link href={`/c/${cur.catId}`} className="screen">
+        <Thumb key={cur.id} item={cur} w={1600} className="screen-img" />
+        <span className="screen-cap">
+          <strong>{cur.catTitle}</strong>
+          <span>{cur.title}</span>
+        </span>
+      </Link>
+      <div className="playline" aria-hidden="true">
+        <i key={`${k}-${paused}`} className={paused ? 'off' : ''} />
       </div>
-      <div className="fan-bar">
-        <button type="button" className="fan-arrow" onClick={() => go(-1)} aria-label="Previous">
-          ‹
-        </button>
-        <div className="fan-dots">
-          {items.slice(0, 8).map((it, k) => (
-            <button
-              type="button"
-              key={it.id}
-              className={`fan-dot${k === i ? ' on' : ''}`}
-              onClick={() => setI(k)}
-              aria-label={it.title}
-            >
-              <Thumb item={it} w={120} />
-            </button>
-          ))}
-        </div>
-        <button type="button" className="fan-arrow" onClick={() => go(1)} aria-label="Next">
-          ›
-        </button>
+      <div className="strip">
+        {items.map((it, x) => (
+          <button
+            type="button"
+            key={it.id}
+            className={`frame${x === k ? ' on' : ''}`}
+            onClick={() => setI(x)}
+            aria-label={it.title}
+          >
+            <Thumb item={it} w={240} alt="" />
+          </button>
+        ))}
       </div>
-      <span className="sr-only">{cur.title}</span>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import './globals.css';
-import { Fraunces, Manrope } from 'next/font/google';
+import { Unbounded, Manrope } from 'next/font/google';
 
-const serif = Fraunces({ subsets: ['latin'], variable: '--serif', display: 'swap' });
+const display = Unbounded({ subsets: ['latin', 'cyrillic'], variable: '--display', display: 'swap' });
 const sans = Manrope({ subsets: ['latin', 'cyrillic'], variable: '--sans', display: 'swap' });
 
 export const metadata = {
@@ -10,11 +10,11 @@ export const metadata = {
     'Portfolio of Sergey Zubkov: video ads, game trailers, app store creatives and graphics for YouTube and Twitch.',
 };
 
-export const viewport = { themeColor: '#0c0820' };
+export const viewport = { themeColor: '#08050f' };
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={`${serif.variable} ${sans.variable}`}>
+    <html lang="en" className={`${display.variable} ${sans.variable}`}>
       <body>{children}</body>
     </html>
   );

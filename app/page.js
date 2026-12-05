@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { loadPublic } from '../lib/server';
 import { Header, Footer, contactLinks } from '../components/Chrome';
-import { HeroFan, Thumb } from '../components/ui';
+import { Showreel, Thumb } from '../components/ui';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,9 +15,11 @@ export default async function Home() {
       <Header S={S} />
       <main>
         <section className="hero container">
-          <div className="hero-copy">
-            <p className="hero-role">{S.role}</p>
-            <h1>{S.headline}</h1>
+          <p className="hero-role">
+            {S.name}, {S.role}
+          </p>
+          <h1>{S.headline}</h1>
+          <div className="hero-row">
             <p className="lead">{S.sub}</p>
             <div className="cta-row">
               <a className="btn btn-primary" href="#works">
@@ -30,7 +32,7 @@ export default async function Home() {
               )}
             </div>
           </div>
-          <HeroFan items={featured} />
+          <Showreel items={featured} />
         </section>
 
         <section className="container stats" aria-label="In numbers">
