@@ -7,6 +7,7 @@ import {
   isAuthed,
   makeToken,
   sanitizeSettings,
+  saveMedia,
   writeSettings,
 } from '../../../../lib/server';
 
@@ -42,6 +43,15 @@ export async function POST(req, { params }) {
   }
 
   if (!isAuthed()) return json({ error: 'Нужно войти' }, 401);
+
+  if (action === 'upload') {
+    try {
+      const body = await req.json();
+      return json({ url: await saveMedia(String(body.data || '')) });
+    } catch (e) {
+      return json({ error: 'Не удалось загрузить: ' + String(e.message || e) }, 400);
+    }
+  }
 
   if (action === 'sync') {
     try {

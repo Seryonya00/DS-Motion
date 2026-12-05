@@ -1,132 +1,193 @@
 import Link from 'next/link';
 import { loadPublic } from '../lib/server';
-import { Header, Footer, contactLinks } from '../components/Chrome';
-import { Showreel, Thumb } from '../components/ui';
+import { getLang } from '../lib/lang';
+import { imageUrl, safeHref } from '../lib/shared';
+import { Header, Footer, contactLinks, theme, visibleSections } from '../components/Chrome';
+import { Thumb } from '../components/ui';
+import { Arc, Blob3D, ContactForm, Effects, SideNav } from '../components/fx';
+import { Services } from '../components/Services';
 
 export const dynamic = 'force-dynamic';
 
+const ext = { target: '_blank', rel: 'noopener noreferrer' };
+
+function Offers({ list, button }) {
+  return (
+    <div className="offers">
+      {list.map((p, i) => (
+        <article key={i} className="offer" data-tilt data-reveal>
+          {imageUrl(p.image) && <img src={imageUrl(p.image, 700)} alt="" loading="lazy" referrerPolicy="no-referrer" />}
+          <h3>{p.title}</h3>
+          {p.price && <b>{p.price}</b>}
+          <p>{p.text}</p>
+          {safeHref(p.url) && (
+            <a className="btn btn-primary" href={safeHref(p.url)} {...ext}>{button}</a>
+          )}
+        </article>
+      ))}
+    </div>
+  );
+}
+
 export default async function Home() {
-  const { cats, featured, settings, error } = await loadPublic();
-  const S = settings.site;
+  const lang = getLang();
+  const { cats, featured, S, error } = await loadPublic(lang);
+  const nav = visibleSections(S);
+  const has = (id) => nav.some(([x]) => x === id);
   const links = contactLinks(S);
+  const tg = safeHref(S.telegram);
+  const wall = cats.flatMap((c) => c.items.slice(0, 8)).slice(0, 20);
+  const hero = imageUrl(S.heroImage, 1400);
+  const photo = imageUrl(S.aboutImage || S.avatarId, 700);
+  const formOn = !!(process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID);
 
   return (
-    <>
-      <Header S={S} />
+    <div style={theme(S)}>
+      <Header S={S} lang={lang} />
+      <SideNav links={nav} />
+      <Effects />
       <main>
-        <section className="hero container">
-          <p className="hero-role">
-            {S.name}, {S.role}
-          </p>
-          <h1>{S.headline}</h1>
-          <div className="hero-row">
-            <p className="lead">{S.sub}</p>
+        <section id="home" className="hero">
+          <h1 className="hello">{S.hello}</h1>
+          <div className="hero-3d">
+            {hero ? <img src={hero} alt="" className="hero-img" referrerPolicy="no-referrer" /> : <Blob3D color1={S.accent} color2={S.accent2} />}
+          </div>
+          <div className="container hero-row">
+            <div>
+              <h2>{S.headline}</h2>
+              <p className="lead">{S.sub}</p>
+            </div>
             <div className="cta-row">
-              <a className="btn btn-primary" href="#works">
-                View works
-              </a>
-              {S.fiverr && (
-                <a className="btn btn-ghost" href={S.fiverr} target="_blank" rel="noopener noreferrer">
-                  Order on Fiverr
-                </a>
-              )}
+              <a className="btn btn-primary" href={tg || '#contact'} {...(tg ? ext : {})}>{S.btnContact}</a>
+              <a className="btn btn-ghost" href="#works">{S.btnWorks}</a>
             </div>
           </div>
-          <Showreel items={featured} />
         </section>
 
-        <section className="container stats" aria-label="In numbers">
+        {has('works') && (
+          <section id="works" className="section">
+            <h2 className="title" data-reveal>{S.worksTitle}</h2>
+            {featured.length ? <Arc items={featured} /> : <p className="empty">{S.empty}</p>}
+            {wall.length > 5 && (
+              <div className="wall" aria-hidden="true">
+                {[wall.slice(0, Math.ceil(wall.length / 2)), wall.slice(Math.ceil(wall.length / 2))].map((row, r) => (
+                  <div key={r} className={`wall-row r${r}`}>
+                    {[...row, ...row, ...row].map((it, i) => (
+                      <Link key={i} href={`/c/${it.catId}`} tabIndex={-1}><Thumb item={it} w={500} alt="" /></Link>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        <section className="container stats" aria-label="stats">
           {S.stats.map((s, i) => (
-            <div key={i} className="stat">
-              <b>{s.value}</b>
-              <span>{s.label}</span>
-            </div>
+            <div key={i} className="stat" data-reveal><b>{s.value}</b><span>{s.label}</span></div>
           ))}
         </section>
 
-        <section id="works" className="container section">
-          <h2>Works</h2>
-          {cats.length === 0 ? (
-            <p className="empty">
-              {error
-                ? 'The works are being connected. Please check back soon.'
-                : 'No works published yet.'}
-            </p>
-          ) : (
-            <div className="cats">
-              {cats.map((c) => (
-                <Link key={c.id} href={`/c/${c.id}`} className="cat">
-                  <Thumb item={c.cover} w={900} className="cat-img" alt="" />
-                  <span className="cat-shade" />
-                  <span className="cat-txt">
-                    <strong>{c.title}</strong>
-                    <small>{c.count} works</small>
-                  </span>
-                </Link>
+        {has('about') && (
+          <section id="about" className="container section about">
+            <i className="orb o1" /><i className="orb o2" /><i className="ring o3" />
+            <h2 className="title outline" data-reveal>{S.aboutTitle}</h2>
+            {photo && <img className="avatar" src={photo} alt={S.name} referrerPolicy="no-referrer" data-reveal />}
+            <p className="about-text" data-reveal>{S.about}</p>
+            <p className="about-loc">{S.name}, {S.location}</p>
+            <ul className="skills">
+              {S.skills.map((k, i) => (
+                <li key={i} data-reveal style={{ '--level': `${Math.max(0, Math.min(100, Number(k.level) || 0))}%` }}>
+                  <span>{k.name}</span><i className="bar"><i /></i>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {has('services') && (
+          <section id="services" className="light">
+            <div className="container">
+              <h2 className="title" data-reveal>{S.servicesTitle}</h2>
+              <Services list={S.services} />
+            </div>
+          </section>
+        )}
+
+        {has('projects') && (
+          <section id="projects" className="container section">
+            <h2 className="title" data-reveal>{S.projectsTitle}</h2>
+            {!cats.length && <p className="empty">{error ? '…' : S.empty}</p>}
+            <div className="stack">
+              {cats.map((c, i) => (
+                <article key={c.id} className="project" style={{ '--i': Math.min(i, 5) }}>
+                  <div className="project-top">
+                    <b>{String(i + 1).padStart(2, '0')}</b>
+                    <div><h3>{c.title}</h3><small>{c.count} {S.count}</small></div>
+                    <Link className="btn btn-ghost" href={`/c/${c.id}`}>{S.open}</Link>
+                  </div>
+                  <Link href={`/c/${c.id}`} className={`shots n${Math.min(3, c.items.length)}`}>
+                    {[c.cover, ...c.items.filter((x) => x.id !== c.cover.id)].slice(0, 3).map((it) => (
+                      <span key={it.id}><Thumb item={it} w={900} /></span>
+                    ))}
+                  </Link>
+                </article>
               ))}
             </div>
-          )}
-        </section>
+          </section>
+        )}
 
-        <section id="about" className="container section about">
-          {S.avatarId && (
-            <div className="avatar">
-              <Thumb item={{ id: S.avatarId, kind: 'image' }} w={600} alt={S.name} />
+        {has('reviews') && (
+          <section id="reviews" className="container section">
+            <h2 className="title" data-reveal>{S.reviewsTitle}</h2>
+            <div className="offers">
+              {S.reviews.map((r, i) => (
+                <blockquote key={i} className="offer" data-reveal data-tilt>
+                  {imageUrl(r.image) && <img className="face" src={imageUrl(r.image, 200)} alt="" referrerPolicy="no-referrer" />}
+                  <p>{r.text}</p>
+                  {safeHref(r.url) ? <a href={safeHref(r.url)} {...ext}>{r.name}</a> : <cite>{r.name}</cite>}
+                </blockquote>
+              ))}
             </div>
-          )}
-          <div className="about-txt">
-            <h2>{S.name}</h2>
-            <p className="about-loc">{S.location}</p>
-            <p>{S.about}</p>
-          </div>
-          <ul className="skills" aria-label="Software">
-            {S.skills.map((k, i) => (
-              <li key={i}>
-                <span>{k.name}</span>
-                <i className="bar">
-                  <i style={{ width: `${Math.max(0, Math.min(100, Number(k.level) || 0))}%` }} />
-                </i>
-              </li>
-            ))}
-          </ul>
-        </section>
+          </section>
+        )}
 
-        <section id="services" className="container section">
-          <h2>What I make</h2>
-          <ul className="services">
-            {S.services.map((s, i) => (
-              <li key={i}>
-                <h3>{s.title}</h3>
-                <p>{s.text}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
+        {has('pay') && (
+          <section id="pay" className="container section center">
+            <h2 className="title" data-reveal>{S.payTitle}</h2>
+            <p className="lead">{S.payText}</p>
+            <Offers list={S.payments} button={S.payBtn} />
+          </section>
+        )}
 
-        <section id="contact" className="container section contact">
-          <h2>Have a project?</h2>
-          <p className="lead">Tell me what you are making and where the video or graphics will run.</p>
-          <div className="cta-row">
-            {S.email && (
-              <a className="btn btn-primary" href={`mailto:${S.email}`}>
-                {S.email}
-              </a>
-            )}
-            {links.map(([label, href], i) => (
-              <a
-                key={label}
-                className={`btn ${!S.email && i === 0 ? 'btn-primary' : 'btn-ghost'}`}
-                href={href}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {label}
-              </a>
-            ))}
-          </div>
-        </section>
+        {has('donate') && (
+          <section id="donate" className="container section center donate">
+            <h2 className="title" data-reveal>{S.donateTitle}</h2>
+            <p className="lead">{S.donateText}</p>
+            <Offers list={S.donate} button={S.donateBtn} />
+          </section>
+        )}
+
+        {has('contact') && (
+          <section id="contact" className="light contact">
+            <i className="orb o1" /><i className="orb o2" />
+            <div className="container contact-in">
+              <div data-reveal>
+                <h2 className="title">{S.contactTitle}</h2>
+                <p>{S.contactText}</p>
+                {S.email && <a className="mail" href={`mailto:${S.email}`}>{S.email}</a>}
+                <div className="socials">
+                  {links.map(([label, href]) => (
+                    <a key={label} href={href} {...ext}>{label}<span>↗</span></a>
+                  ))}
+                </div>
+              </div>
+              {formOn && <ContactForm S={S} />}
+            </div>
+          </section>
+        )}
       </main>
       <Footer S={S} />
-    </>
+    </div>
   );
 }

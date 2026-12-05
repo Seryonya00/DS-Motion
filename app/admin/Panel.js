@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { sortBy, src } from '../../lib/shared';
+import { DEFAULT_I18N, DEFAULT_SITE, LANGS, SECTIONS, imageUrl, localize, sortBy, src } from '../../lib/shared';
 
 /* ---------- Вход ---------- */
 
@@ -73,17 +73,91 @@ function Field({ label, value, onChange, textarea, hint, placeholder }) {
   );
 }
 
+/* ---------- Картинка: загрузить с компьютера или вставить ссылку ---------- */
+
+async function shrink(file) {
+  const img = await createImageBitmap(file);
+  let size = 1600;
+  let q = 0.85;
+  for (let n = 0; n < 8; n++) {
+    const k = Math.min(1, size / Math.max(img.width, img.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.width * k);
+    c.height = Math.round(img.height * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    const data = c.toDataURL('image/webp', q);
+    if (data.length < 850000) return data;
+    size *= 0.8;
+    q -= 0.05;
+  }
+  throw new Error('Картинка слишком большая');
+}
+
+function MediaField({ label, value, onChange, hint }) {
+  const [state, setState] = useState('');
+  async function pick(e) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setState('Загружаю…');
+    try {
+      const r = await fetch('/api/admin/upload', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ data: await shrink(file) }),
+      });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error);
+      onChange(j.url);
+      setState('Загружено. Не забудь нажать «Сохранить».');
+    } catch (err) {
+      setState(String(err.message || 'Не удалось загрузить'));
+    }
+  }
+  const url = imageUrl(value, 160);
+  return (
+    <div className="a-field">
+      <span>{label}</span>
+      <div className="a-media">
+        <i className="a-thumb">{url && <img src={url} alt="" referrerPolicy="no-referrer" />}</i>
+        <input type="text" value={value || ''} onChange={(e) => onChange(e.target.value)} placeholder="Ссылка на картинку или файл в Drive" />
+        <label className="a-btn">
+          Загрузить
+          <input type="file" accept="image/*" onChange={pick} hidden />
+        </label>
+        <button type="button" className="a-btn" onClick={() => onChange('')}>Убрать</button>
+      </div>
+      {(state || hint) && <em>{state || hint}</em>}
+    </div>
+  );
+}
+
+function Translations({ o, set, desc }) {
+  return (
+    <>
+      {[['ru', 'на русском'], ['uk', 'на украинском']].map(([l, name]) => (
+        <div key={l} className="a-more-pair">
+          <Field label={`Название ${name}`} value={o[`title_${l}`]} onChange={(v) => set({ [`title_${l}`]: v })} />
+          {desc && <Field label={`Описание ${name}`} textarea value={o[`description_${l}`]} onChange={(v) => set({ [`description_${l}`]: v })} />}
+        </div>
+      ))}
+    </>
+  );
+}
+
 /* ---------- Дерево папок ---------- */
 
 function FileRow({ file, siblingIds, topId, ctx }) {
   const { s, setFile, move, setCover } = ctx;
   const o = s.files[file.id] || {};
   const isCover = topId && s.folders[topId]?.cover === file.id;
+  const [more, setMore] = useState(false);
   return (
+    <>
     <div className={`a-row a-file${o.hidden ? ' off' : ''}`}>
       <span className="a-thumb">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={src(file, 120)} alt="" loading="lazy" referrerPolicy="no-referrer" />
+        <img src={imageUrl(o.preview, 120) || src(file, 120)} alt="" loading="lazy" referrerPolicy="no-referrer" />
       </span>
       <input
         className="a-title"
@@ -95,7 +169,7 @@ function FileRow({ file, siblingIds, topId, ctx }) {
       <button
         type="button"
         className={`a-btn${o.featured ? ' on' : ''}`}
-        title="Показывать в веере на главной"
+        title="Показывать в карусели на главной"
         onClick={() => setFile(file.id, { featured: !o.featured })}
       >
         ★
@@ -124,7 +198,16 @@ function FileRow({ file, siblingIds, topId, ctx }) {
       <button type="button" className="a-btn" onClick={() => move('file', siblingIds, file.id, 1)} aria-label="Ниже">
         ↓
       </button>
+      <button type="button" className={`a-btn${more ? ' on' : ''}`} onClick={() => setMore(!more)}>Превью и видео</button>
     </div>
+    {more && (
+      <div className="a-more">
+        <MediaField label="Своё превью" value={o.preview} onChange={(v) => setFile(file.id, { preview: v })} />
+        <Field label="Ролик вместо картинки (YouTube, Drive или .mp4)" value={o.video} onChange={(v) => setFile(file.id, { video: v })} />
+        <Translations o={o} set={(p) => setFile(file.id, p)} />
+      </div>
+    )}
+    </>
   );
 }
 
@@ -166,14 +249,17 @@ function FolderNode({ folder, depth, topId, siblingIds, ctx }) {
           ↓
         </button>
       </div>
-      {depth === 0 && open && (
-        <textarea
-          className="a-desc"
-          rows={2}
-          placeholder="Короткое описание категории (необязательно)"
-          value={o.description ?? ''}
-          onChange={(e) => setFolder(folder.id, { description: e.target.value })}
-        />
+      {open && (
+        <div className="a-more">
+          {depth === 0 && (
+            <>
+              <textarea className="a-desc" rows={2} placeholder="Описание категории на английском" value={o.description ?? ''}
+                onChange={(e) => setFolder(folder.id, { description: e.target.value })} />
+              <MediaField label="Своя обложка категории" value={o.preview} onChange={(v) => setFolder(folder.id, { preview: v })} />
+            </>
+          )}
+          <Translations o={o} set={(p) => setFolder(folder.id, p)} desc={depth === 0} />
+        </div>
       )}
       {open && (
         <div className="a-children">
@@ -187,6 +273,133 @@ function FolderNode({ folder, depth, topId, siblingIds, ctx }) {
         </div>
       )}
     </div>
+  );
+}
+
+/* ---------- Тексты и картинки по языкам ---------- */
+
+const UI_KEYS = Object.keys(DEFAULT_I18N.ru).filter((k) => /^(nav|btn|form|pay|donate|contact|all|open|count|empty)|Title$/.test(k));
+
+const LISTS = [
+  ['services', 'Услуги (с превью или роликом)', 'Добавить услугу', [['title', 'Название'], ['text', 'Описание', 'area'], ['image', 'Картинка-превью', 'media'], ['video', 'Ролик: YouTube, Drive или .mp4']]],
+  ['stats', 'Цифры', 'Добавить цифру', [['value', 'Число'], ['label', 'Подпись']]],
+  ['skills', 'Программы', 'Добавить программу', [['name', 'Название'], ['level', 'Уровень от 0 до 100']]],
+  ['payments', 'Оплата заказов', 'Добавить способ оплаты', [['title', 'Название'], ['price', 'Цена'], ['text', 'Описание', 'area'], ['url', 'Ссылка на оплату (https://…)'], ['image', 'Картинка', 'media']]],
+  ['donate', 'Донат (пожертвования)', 'Добавить ссылку для доната', [['title', 'Название'], ['text', 'Описание', 'area'], ['url', 'Ссылка на донат (https://…)'], ['image', 'Картинка', 'media']]],
+  ['reviews', 'Отзывы клиентов', 'Добавить отзыв', [['name', 'Клиент'], ['text', 'Отзыв', 'area'], ['url', 'Ссылка на оригинал отзыва'], ['image', 'Фото', 'media']]],
+];
+
+function SiteForm({ s, update }) {
+  const [lang, setLang] = useState('en');
+  const en = lang === 'en';
+  const shown = localize(s, lang);
+  const own = en ? s.site : s.i18n[lang];
+  const target = (n) => (en ? n.site : n.i18n[lang]);
+  const set = (k, v) => update((n) => (target(n)[k] = v));
+  const field = (k, label, extra = {}) => (
+    <Field key={k} label={label} value={own[k]} placeholder={en ? '' : shown[k]} onChange={(v) => set(k, v)} {...extra} />
+  );
+  const image = (k, label, hint) => (
+    <MediaField label={label} value={own[k]} onChange={(v) => set(k, v)} hint={hint || (en ? '' : 'Пусто = как в английской версии')} />
+  );
+  const editList = (key, fn) =>
+    update((n) => {
+      const t = target(n);
+      if (!t[key]?.length && !en)
+        t[key] = shown[key].map((row) => ({ ...row, ...('image' in row ? { image: '' } : {}), ...('video' in row ? { video: '' } : {}), ...('url' in row ? { url: '' } : {}), ...('value' in row ? { value: '' } : {}) }));
+      fn(t[key] || (t[key] = []), n);
+    });
+
+  return (
+    <section className="a-body a-form">
+      <div className="a-tabs">
+        {LANGS.map(([code, label]) => (
+          <button type="button" key={code} className={`a-btn big${lang === code ? ' on' : ''}`} onClick={() => setLang(code)}>{label}</button>
+        ))}
+      </div>
+      <p className="a-muted">
+        {en ? 'Это основная версия. Ссылки, картинки и списки отсюда действуют и для других языков, пока там не заполнено своё.'
+          : 'Заполни только то, что должно отличаться на этом языке. Серый текст в пустом поле показывает, что сейчас на сайте.'}
+      </p>
+
+      <h2>Главный экран</h2>
+      {en && field('brand', 'Логотип (название)')}
+      {field('hello', 'Крупный заголовок')}
+      {field('headline', 'Заголовок о себе')}
+      {field('sub', 'Подзаголовок', { textarea: true })}
+      {image('heroImage', 'Картинка вместо 3D-фигуры', 'Лучше PNG без фона, например твой 3D-рендер. Пусто = анимированная 3D-фигура.')}
+
+      <h2>Обо мне</h2>
+      {field('name', 'Имя')}
+      {field('role', 'Профессия')}
+      {field('location', 'Город')}
+      {field('about', 'Текст', { textarea: true })}
+      {image('aboutImage', 'Фото или аватар')}
+
+      {LISTS.map(([key, title, add, fields]) => (
+        <div key={key}>
+          <h2>{title}</h2>
+          {shown[key].map((row, i) => (
+            <div className="a-svc" key={i}>
+              {fields.map(([f, label, type]) => {
+                const value = en ? row[f] : own[key]?.[i]?.[f];
+                const change = (v) => editList(key, (arr) => (arr[i][f] = v));
+                return type === 'media' ? (
+                  <MediaField key={f} label={label} value={value} onChange={change} />
+                ) : (
+                  <Field key={f} label={label} textarea={type === 'area'} value={value} placeholder={row[f]} onChange={change} />
+                );
+              })}
+              <button type="button" className="a-btn" onClick={() => editList(key, (arr) => arr.splice(i, 1))}>Удалить</button>
+            </div>
+          ))}
+          <button type="button" className="a-btn"
+            onClick={() => editList(key, (arr) => arr.push(Object.fromEntries(fields.map(([f]) => [f, f === 'title' || f === 'name' ? 'New' : '']))))}>
+            {add}
+          </button>
+          {!en && own[key]?.length > 0 && (
+            <button type="button" className="a-btn" onClick={() => set(key, [])}>Вернуть как было</button>
+          )}
+        </div>
+      ))}
+
+      <h2>Надписи на кнопках, в меню и разделах</h2>
+      {UI_KEYS.filter((k) => k in DEFAULT_SITE).map((k) => field(k, DEFAULT_SITE[k]))}
+
+      {en && (
+        <>
+          <h2>Контакты и ссылки</h2>
+          {field('telegram', 'Telegram', { placeholder: '@username или https://t.me/username' })}
+          {field('email', 'Email')}
+          {field('fiverr', 'Fiverr')}
+          {field('freelancehunt', 'Freelancehunt')}
+          {field('instagram', 'Instagram')}
+          {field('behance', 'Behance')}
+
+          <h2>Цвета</h2>
+          {['accent', 'accent2'].map((k, i) => (
+            <label className="a-field" key={k}>
+              <span>{i ? 'Второй цвет' : 'Основной цвет'}</span>
+              <input type="color" value={s.site[k] || DEFAULT_SITE[k]} onChange={(e) => set(k, e.target.value)} />
+            </label>
+          ))}
+
+          <h2>Разделы на главной</h2>
+          <div className="a-checks">
+            {SECTIONS.map(([id, key]) => {
+              const off = s.site.hidden.includes(id);
+              return (
+                <button type="button" key={id} className={`a-btn${off ? '' : ' on'}`}
+                  onClick={() => set('hidden', off ? s.site.hidden.filter((x) => x !== id) : [...s.site.hidden, id])}>
+                  {DEFAULT_I18N.ru[key]}: {off ? 'скрыт' : 'виден'}
+                </button>
+              );
+            })}
+          </div>
+          <p className="a-muted">Оплата, донат и отзывы появляются на сайте, когда в них добавлена хотя бы одна запись.</p>
+        </>
+      )}
+    </section>
   );
 }
 
@@ -212,7 +425,6 @@ export function Panel({ tree, initial, error, hasKV }) {
   const setFolder = (id, patch) => update((n) => (n.folders[id] = { ...(n.folders[id] || {}), ...patch }));
   const setFile = (id, patch) => update((n) => (n.files[id] = { ...(n.files[id] || {}), ...patch }));
   const setCover = (topId, fileId) => update((n) => (n.folders[topId] = { ...(n.folders[topId] || {}), cover: fileId }));
-  const setSite = (k, v) => update((n) => (n.site[k] = v));
 
   const move = (kind, ids, id, dir) => {
     const i = ids.indexOf(id);
@@ -276,15 +488,6 @@ export function Panel({ tree, initial, error, hasKV }) {
   const tops = sortBy(tree.children, s.folders);
   const topIds = tops.map((t) => t.id);
 
-  const listEdit = (key, empty) => ({
-    set: (i, field, v) => update((n) => (n.site[key][i][field] = v)),
-    add: () => update((n) => n.site[key].push({ ...empty })),
-    del: (i) => update((n) => n.site[key].splice(i, 1)),
-  });
-  const stats = listEdit('stats', { value: '', label: '' });
-  const services = listEdit('services', { title: '', text: '' });
-  const skills = listEdit('skills', { name: '', level: '80' });
-
   return (
     <div className="a-wrap">
       <header className="a-top">
@@ -294,7 +497,7 @@ export function Panel({ tree, initial, error, hasKV }) {
             Категории и работы
           </button>
           <button className={tab === 'site' ? 'on' : ''} onClick={() => setTab('site')}>
-            Тексты и контакты
+            Сайт: тексты, картинки, оплата
           </button>
         </nav>
         <span className="a-spacer" />
@@ -335,76 +538,7 @@ export function Panel({ tree, initial, error, hasKV }) {
         </section>
       )}
 
-      {tab === 'site' && (
-        <section className="a-body a-form">
-          <h2>Главный экран</h2>
-          <Field label="Название бренда (логотип)" value={s.site.brand} onChange={(v) => setSite('brand', v)} />
-          <Field label="Заголовок" value={s.site.headline} onChange={(v) => setSite('headline', v)} />
-          <Field label="Подзаголовок" textarea value={s.site.sub} onChange={(v) => setSite('sub', v)} />
-          <Field label="Профессия" value={s.site.role} onChange={(v) => setSite('role', v)} />
-
-          <h2>Цифры</h2>
-          {s.site.stats.map((x, i) => (
-            <div className="a-pair" key={i}>
-              <input value={x.value} placeholder="26" onChange={(e) => stats.set(i, 'value', e.target.value)} />
-              <input value={x.label} placeholder="подпись" onChange={(e) => stats.set(i, 'label', e.target.value)} />
-              <button className="a-btn" onClick={() => stats.del(i)}>
-                Удалить
-              </button>
-            </div>
-          ))}
-          <button className="a-btn" onClick={stats.add}>
-            Добавить цифру
-          </button>
-
-          <h2>Обо мне</h2>
-          <Field label="Имя" value={s.site.name} onChange={(v) => setSite('name', v)} />
-          <Field label="Город" value={s.site.location} onChange={(v) => setSite('location', v)} />
-          <Field label="Текст" textarea value={s.site.about} onChange={(v) => setSite('about', v)} />
-          <Field
-            label="Фото: ID файла в Google Drive"
-            value={s.site.avatarId}
-            onChange={(v) => setSite('avatarId', v)}
-            hint="Это часть ссылки на файл между /d/ и /view. Файл должен быть открыт по ссылке."
-          />
-
-          <h2>Программы</h2>
-          {s.site.skills.map((x, i) => (
-            <div className="a-pair" key={i}>
-              <input value={x.name} placeholder="Photoshop" onChange={(e) => skills.set(i, 'name', e.target.value)} />
-              <input value={x.level} placeholder="90" inputMode="numeric" onChange={(e) => skills.set(i, 'level', e.target.value)} />
-              <button className="a-btn" onClick={() => skills.del(i)}>
-                Удалить
-              </button>
-            </div>
-          ))}
-          <button className="a-btn" onClick={skills.add}>
-            Добавить программу
-          </button>
-
-          <h2>Услуги</h2>
-          {s.site.services.map((x, i) => (
-            <div className="a-svc" key={i}>
-              <input value={x.title} placeholder="Название" onChange={(e) => services.set(i, 'title', e.target.value)} />
-              <textarea rows={2} value={x.text} placeholder="Описание" onChange={(e) => services.set(i, 'text', e.target.value)} />
-              <button className="a-btn" onClick={() => services.del(i)}>
-                Удалить
-              </button>
-            </div>
-          ))}
-          <button className="a-btn" onClick={services.add}>
-            Добавить услугу
-          </button>
-
-          <h2>Контакты и ссылки</h2>
-          <Field label="Email" value={s.site.email} onChange={(v) => setSite('email', v)} />
-          <Field label="Fiverr" value={s.site.fiverr} onChange={(v) => setSite('fiverr', v)} placeholder="https://www.fiverr.com/..." />
-          <Field label="Freelancehunt" value={s.site.freelancehunt} onChange={(v) => setSite('freelancehunt', v)} />
-          <Field label="Telegram" value={s.site.telegram} onChange={(v) => setSite('telegram', v)} placeholder="https://t.me/..." />
-          <Field label="Instagram" value={s.site.instagram} onChange={(v) => setSite('instagram', v)} />
-          <Field label="Behance" value={s.site.behance} onChange={(v) => setSite('behance', v)} />
-        </section>
-      )}
+      {tab === 'site' && <SiteForm s={s} update={update} />}
 
       <div className="a-bar">
         <span className={dirty ? 'a-dirty' : 'a-ok'}>{msg || (dirty ? 'Есть несохранённые изменения' : 'Всё сохранено')}</span>

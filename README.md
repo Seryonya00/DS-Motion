@@ -40,6 +40,8 @@
 | `GOOGLE_API_KEY` | ключ из шага 1 |
 | `ADMIN_PASSWORD` | пароль для админки |
 | `SESSION_SECRET` | любая длинная случайная строка |
+| `TELEGRAM_BOT_TOKEN` | не обязательно: токен бота от @BotFather для формы заявок |
+| `TELEGRAM_CHAT_ID` | не обязательно: твой chat id, куда слать заявки |
 | `DRIVE_FOLDER_ID` | не обязательно, по умолчанию уже стоит папка «Работы» |
 
 3. Deploy. Админка: `https://твой-сайт/admin`.
