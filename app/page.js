@@ -4,7 +4,7 @@ import { getLang } from '../lib/lang';
 import { imageUrl, safeHref } from '../lib/shared';
 import { Header, Footer, contactLinks, theme, visibleSections } from '../components/Chrome';
 import { Thumb } from '../components/ui';
-import { Arc, Blob3D, ContactForm, Effects, SideNav } from '../components/fx';
+import { Arc, Blob3D, ContactForm, Effects, SideNav, Sparks } from '../components/fx';
 import { Services } from '../components/Services';
 
 export const dynamic = 'force-dynamic';
@@ -48,21 +48,33 @@ export default async function Home() {
       <Effects />
       <main>
         <section id="home" className="hero">
-          <h1 className="hello">{S.hello}</h1>
-          <div className="hero-3d">
-            {hero ? <img src={hero} alt="" className="hero-img" referrerPolicy="no-referrer" /> : <Blob3D color1={S.accent} color2={S.accent2} />}
-          </div>
-          <div className="container hero-row">
-            <div>
+          <i className="grid-floor" aria-hidden="true" />
+          <Sparks color={S.accent2} />
+          <div className="container hero-in">
+            <div className="hero-copy">
+              <p className="kicker">{S.role}</p>
+              <h1 className="hello" data-text={S.hello}>{S.hello}</h1>
               <h2>{S.headline}</h2>
               <p className="lead">{S.sub}</p>
+              <div className="cta-row">
+                <a className="btn btn-primary" href={tg || '#contact'} {...(tg ? ext : {})}>{S.btnContact}</a>
+                <a className="btn btn-ghost" href="#works">{S.btnWorks}</a>
+              </div>
             </div>
-            <div className="cta-row">
-              <a className="btn btn-primary" href={tg || '#contact'} {...(tg ? ext : {})}>{S.btnContact}</a>
-              <a className="btn btn-ghost" href="#works">{S.btnWorks}</a>
+            <div className="hero-3d">
+              <i className="hud h1" aria-hidden="true" /><i className="hud h2" aria-hidden="true" />
+              {hero ? <img src={hero} alt="" className="hero-img" referrerPolicy="no-referrer" /> : <Blob3D color1={S.accent} color2={S.accent2} />}
             </div>
           </div>
         </section>
+
+        <div className="ticker" aria-hidden="true">
+          <div>
+            {[0, 1].map((n) => (
+              <span key={n}>{[...S.services, ...S.services].map((s, i) => <b key={i}>{s.title}</b>)}</span>
+            ))}
+          </div>
+        </div>
 
         {has('works') && (
           <section id="works" className="section">
@@ -84,7 +96,7 @@ export default async function Home() {
 
         <section className="container stats" aria-label="stats">
           {S.stats.map((s, i) => (
-            <div key={i} className="stat" data-reveal><b>{s.value}</b><span>{s.label}</span></div>
+            <div key={i} className="stat" data-reveal><b data-count>{s.value}</b><span>{s.label}</span></div>
           ))}
         </section>
 
@@ -106,7 +118,7 @@ export default async function Home() {
         )}
 
         {has('services') && (
-          <section id="services" className="light">
+          <section id="services" className="band">
             <div className="container">
               <h2 className="title" data-reveal>{S.servicesTitle}</h2>
               <Services list={S.services} />
@@ -169,7 +181,7 @@ export default async function Home() {
         )}
 
         {has('contact') && (
-          <section id="contact" className="light contact">
+          <section id="contact" className="band contact">
             <i className="orb o1" /><i className="orb o2" />
             <div className="container contact-in">
               <div data-reveal>

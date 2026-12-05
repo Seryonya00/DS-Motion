@@ -63,5 +63,5 @@ export function Footer({ S }) {
 
 export const theme = (S) => {
   const ok = (v, d) => (/^#[0-9a-f]{6}$/i.test(v) ? v : d);
-  return { '--violet': ok(S.accent, '#9b3dff'), '--pink': ok(S.accent2, '#ff4fd8') };
+  return { '--violet': ok(S.accent, '#8b3dff'), '--pink': ok(S.accent2, '#ff2e63') };
 };

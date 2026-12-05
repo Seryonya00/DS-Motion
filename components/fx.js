@@ -110,15 +110,71 @@ export function Blob3D({ color1, color2 }) {
   return fail ? <div className="blob-fallback" /> : <canvas ref={ref} className="blob" aria-hidden="true" />;
 }
 
+/* Неоновые искры, поднимающиеся вверх */
+export function Sparks({ color }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    if (calm()) return undefined;
+    const cv = ref.current;
+    const c = cv.getContext('2d');
+    const dots = Array.from({ length: 55 }, () => ({ x: Math.random(), y: Math.random(), s: 0.5 + Math.random() * 2, v: 0.0004 + Math.random() * 0.0012 }));
+    let raf;
+    const draw = () => {
+      if (cv.width !== cv.clientWidth || cv.height !== cv.clientHeight) {
+        cv.width = cv.clientWidth;
+        cv.height = cv.clientHeight;
+      }
+      c.clearRect(0, 0, cv.width, cv.height);
+      c.fillStyle = color;
+      for (const d of dots) {
+        d.y = d.y < 0 ? 1 : d.y - d.v;
+        c.globalAlpha = Math.min(1, d.y * 1.4);
+        c.fillRect(d.x * cv.width, d.y * cv.height, d.s, d.s * 3);
+      }
+      raf = requestAnimationFrame(draw);
+    };
+    draw();
+    return () => cancelAnimationFrame(raf);
+  }, [color]);
+  return <canvas ref={ref} className="sparks" aria-hidden="true" />;
+}
+
+/* Расшифровка заголовка и счётчик цифр при появлении */
+const GLYPHS = '#/<>_=+*01';
+function animate(el) {
+  if (calm() || el.dataset.done) return;
+  const node = el.firstChild;
+  if (!node || node.nodeType !== 3) return;
+  const text = node.nodeValue;
+  const num = el.hasAttribute('data-count') && /^\d+$/.test(text) ? Number(text) : null;
+  if (num === null && !el.classList.contains('title')) return;
+  el.dataset.done = '1';
+  const start = performance.now();
+  const step = (now) => {
+    const p = Math.min(1, (now - start) / 900);
+    if (num !== null) {
+      const from = num > 1900 ? num - 40 : 0;
+      node.nodeValue = String(Math.round(from + (num - from) * (1 - (1 - p) ** 3)));
+    } else {
+      node.nodeValue = [...text].map((ch, i) => (ch === ' ' || i < p * text.length ? ch : GLYPHS[Math.floor(Math.random() * GLYPHS.length)])).join('');
+    }
+    if (p < 1) requestAnimationFrame(step);
+    else node.nodeValue = text;
+  };
+  requestAnimationFrame(step);
+}
+
 /* Появление блоков при прокрутке и наклон карточек за мышью */
 export function Effects() {
   useEffect(() => {
-    const els = document.querySelectorAll('[data-reveal]');
+    const els = document.querySelectorAll('[data-reveal], [data-count]');
     const io = new IntersectionObserver(
       (list) =>
         list.forEach((e) => {
           if (e.isIntersecting) {
             e.target.classList.add('seen');
+            animate(e.target);
+            e.target.querySelectorAll('[data-count]').forEach(animate);
             io.unobserve(e.target);
           }
         }),
@@ -136,6 +192,15 @@ export function Effects() {
       });
     };
     const onMove = (e) => {
+      if (e.pointerType === 'mouse') {
+        document.documentElement.style.setProperty('--mx', `${e.clientX}px`);
+        document.documentElement.style.setProperty('--my', `${e.clientY}px`);
+        const btn = e.target.closest?.('.btn');
+        if (btn && !calm()) {
+          const r = btn.getBoundingClientRect();
+          btn.style.translate = `${(e.clientX - r.left - r.width / 2) * 0.12}px ${(e.clientY - r.top - r.height / 2) * 0.22}px`;
+        }
+      }
       const el = e.target.closest?.('[data-tilt]');
       if (!el || calm() || e.pointerType !== 'mouse') return;
       const b = el.getBoundingClientRect();
@@ -143,6 +208,8 @@ export function Effects() {
       el.style.setProperty('--ry', `${((e.clientX - b.left) / b.width - 0.5) * 11}deg`);
     };
     const onOut = (e) => {
+      const btn = e.target.closest?.('.btn');
+      if (btn && !btn.contains(e.relatedTarget)) btn.style.translate = '';
       const el = e.target.closest?.('[data-tilt]');
       if (el && !el.contains(e.relatedTarget)) {
         el.style.setProperty('--rx', '0deg');
@@ -160,7 +227,13 @@ export function Effects() {
       document.removeEventListener('pointerout', onOut);
     };
   });
-  return <i className="progress" aria-hidden="true" />;
+  return (
+    <>
+      <i className="progress" aria-hidden="true" />
+      <i className="glow" aria-hidden="true" />
+      <a className="up" href="#" aria-label="Up" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>↑</a>
+    </>
+  );
 }
 
 /* Боковая навигация по разделам */
