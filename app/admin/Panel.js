@@ -184,10 +184,11 @@ function ModelField({ value, onChange }) {
 function Translations({ o, set, desc }) {
   return (
     <>
-      {[['ru', 'на русском'], ['uk', 'на украинском']].map(([l, name]) => (
-        <div key={l} className="a-more-pair">
-          <Field label={`Название ${name}`} value={o[`title_${l}`]} onChange={(v) => set({ [`title_${l}`]: v })} />
-          {desc && <Field label={`Описание ${name}`} textarea value={o[`description_${l}`]} onChange={(v) => set({ [`description_${l}`]: v })} />}
+      <p className="a-muted">Основное название пишется по-русски в строке выше и подставляется на всех языках. Здесь можно задать отдельно английский и украинский: пока поле пустое, берётся русский текст.</p>
+      {[['', 'на английском'], ['_uk', 'на украинском']].map(([sfx, name]) => (
+        <div key={name} className="a-more-pair">
+          <Field label={`Название ${name}`} value={o[`title${sfx}`]} placeholder={o.title_ru} onChange={(v) => set({ [`title${sfx}`]: v })} />
+          {desc && <Field label={`Описание ${name}`} textarea value={o[`description${sfx}`]} placeholder={o.description_ru} onChange={(v) => set({ [`description${sfx}`]: v })} />}
         </div>
       ))}
     </>
@@ -210,9 +211,10 @@ function FileRow({ file, siblingIds, topId, ctx }) {
       </span>
       <input
         className="a-title"
-        value={o.title ?? ''}
-        placeholder={file.title}
-        onChange={(e) => setFile(file.id, { title: e.target.value })}
+        value={o.title_ru ?? ''}
+        placeholder={o.title || file.title}
+        title="Название по-русски (подставится на всех языках)"
+        onChange={(e) => setFile(file.id, { title_ru: e.target.value })}
       />
       <span className="a-kind">{file.kind === 'video' ? 'видео' : 'фото'}</span>
       <button
@@ -278,9 +280,10 @@ function FolderNode({ folder, depth, topId, siblingIds, ctx }) {
         </button>
         <input
           className="a-title"
-          value={o.title ?? ''}
-          placeholder={folder.name}
-          onChange={(e) => setFolder(folder.id, { title: e.target.value })}
+          value={o.title_ru ?? ''}
+          placeholder={o.title || folder.name}
+          title="Название по-русски (подставится на всех языках)"
+          onChange={(e) => setFolder(folder.id, { title_ru: e.target.value })}
         />
         <span className="a-kind">{total} шт.</span>
         <button
@@ -302,8 +305,8 @@ function FolderNode({ folder, depth, topId, siblingIds, ctx }) {
         <div className="a-more">
           {depth === 0 && (
             <>
-              <textarea className="a-desc" rows={2} placeholder="Описание категории на английском" value={o.description ?? ''}
-                onChange={(e) => setFolder(folder.id, { description: e.target.value })} />
+              <textarea className="a-desc" rows={2} placeholder="Описание категории по-русски (подставится на всех языках)" value={o.description_ru ?? ''}
+                onChange={(e) => setFolder(folder.id, { description_ru: e.target.value })} />
               <MediaField label="Своя обложка категории" value={o.preview} onChange={(v) => setFolder(folder.id, { preview: v })} />
             </>
           )}
