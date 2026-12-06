@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { calm } from '../lib/shared';
 import { Thumb, Viewer } from './ui';
 
 /* Сменяющиеся избранные работы в карточке первого экрана */
@@ -9,7 +10,7 @@ export function Reel({ items }) {
   const [i, setI] = useState(0);
   const n = items.length;
   useEffect(() => {
-    if (n < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+    if (n < 2 || calm()) return undefined;
     const t = setTimeout(() => setI((v) => (v + 1) % n), 3800);
     return () => clearTimeout(t);
   }, [i, n]);

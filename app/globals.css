@@ -271,8 +271,7 @@ h1, .title { background: linear-gradient(100deg, #fff 45%, rgba(255, 255, 255, 0
   .tile { margin-bottom: 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  *, *::before, *::after { animation: none !important; transition: none !important; }
+  [data-respect="1"], [data-respect="1"] *, [data-respect="1"] *::before, [data-respect="1"] *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
 
 /* ---------- Админка ---------- */

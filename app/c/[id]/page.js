@@ -21,7 +21,7 @@ export default async function CategoryPage({ params }) {
   if (!c) notFound();
 
   return (
-    <div style={theme(S)}>
+    <div style={theme(S)} data-respect={S.respectMotion ? '1' : ''}>
       <Header S={S} lang={lang} cats={cats.map(({ id, title }) => ({ id, title }))} />
       <Effects />
       <main className="container cat-page">

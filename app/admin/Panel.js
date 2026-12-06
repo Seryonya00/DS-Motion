@@ -463,6 +463,14 @@ function SiteForm({ s, update }) {
             </div>
           </div>
 
+          <div className="a-field">
+            <span>Системная настройка «отключить анимации»</span>
+            <button type="button" className={`a-btn${s.site.respectMotion ? ' on' : ''}`} onClick={() => set('respectMotion', s.site.respectMotion ? '' : '1')}>
+              Учитывать её: {s.site.respectMotion ? 'да' : 'нет'}
+            </button>
+            <em>Если «нет», анимации и движение модели работают у всех. Если «да», у людей с включённым «уменьшить анимацию» в системе сайт будет статичным.</em>
+          </div>
+
           <h2>Цвета</h2>
           {['accent', 'accent2'].map((k, i) => (
             <label className="a-field" key={k}>

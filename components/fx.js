@@ -2,11 +2,10 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { LANGS } from '../lib/shared';
+import { LANGS, calm } from '../lib/shared';
 import 'aos/dist/aos.css';
 import { Thumb } from './ui';
 
-const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* Объёмные жидкие шары: настоящий 3D на WebGL без сторонних библиотек */
 const FRAG = `

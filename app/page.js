@@ -43,7 +43,7 @@ export default async function Home() {
   const formOn = !!(process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID);
 
   return (
-    <div style={theme(S)}>
+    <div style={theme(S)} data-respect={S.respectMotion ? '1' : ''}>
       <Header S={S} lang={lang} cats={cats.map(({ id, title }) => ({ id, title }))} />
       <SideNav links={nav} />
       {model && S.modelMode === 'float' && <Model3D src={model} mode="float" move={S.modelMove} angle={S.modelAngle} flip={!!S.modelFlip} />}
