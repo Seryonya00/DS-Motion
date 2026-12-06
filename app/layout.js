@@ -1,7 +1,6 @@
 import './globals.css';
-import { Oswald, Manrope } from 'next/font/google';
+import { Manrope } from 'next/font/google';
 
-const display = Oswald({ subsets: ['latin', 'cyrillic'], variable: '--display', display: 'swap' });
 const sans = Manrope({ subsets: ['latin', 'cyrillic'], variable: '--sans', display: 'swap' });
 
 export const metadata = {
@@ -10,11 +9,11 @@ export const metadata = {
     'Portfolio of Sergey Zubkov: video ads, game trailers, app store creatives and graphics for YouTube and Twitch.',
 };
 
-export const viewport = { themeColor: '#09050a' };
+export const viewport = { themeColor: '#0a0607' };
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={`${display.variable} ${sans.variable}`}>
+    <html lang="en" className={`${sans.variable}`}>
       <body>{children}</body>
     </html>
   );

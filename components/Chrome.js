@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { SECTIONS, safeHref } from '../lib/shared';
 import { LangSwitch, Menu } from './fx';
+import { Palette } from './Palette';
 
 export function contactLinks(S) {
   return [
@@ -22,7 +23,7 @@ export function visibleSections(S) {
   ];
 }
 
-export function Header({ S, lang }) {
+export function Header({ S, lang, cats = [] }) {
   const links = visibleSections(S);
   const tg = safeHref(S.telegram);
   return (
@@ -30,6 +31,19 @@ export function Header({ S, lang }) {
       <header className="hdr">
         <div className="container hdr-in">
           <Link href="/" className="logo">{S.brand}</Link>
+          <nav className="top-links">
+            {links.slice(1, 6).map(([id, label]) => (
+              <Link key={id} href={`/#${id}`}>{label}</Link>
+            ))}
+          </nav>
+          <Palette
+            label={S.formSearch}
+            entries={[
+              ...links.map(([id, label]) => [label, `/#${id}`]),
+              ...cats.map((c) => [c.title, `/c/${c.id}`]),
+              ...contactLinks(S),
+            ]}
+          />
           <LangSwitch lang={lang} />
           <a className="btn btn-small" href={tg || '/#contact'} {...(tg ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
             {S.btnContact}
@@ -63,5 +77,5 @@ export function Footer({ S }) {
 
 export const theme = (S) => {
   const ok = (v, d) => (/^#[0-9a-f]{6}$/i.test(v) ? v : d);
-  return { '--violet': ok(S.accent, '#8b3dff'), '--pink': ok(S.accent2, '#ff2e63') };
+  return { '--violet': ok(S.accent, '#e5232f'), '--pink': ok(S.accent2, '#ff7a70') };
 };

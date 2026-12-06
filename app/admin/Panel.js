@@ -169,7 +169,7 @@ function FileRow({ file, siblingIds, topId, ctx }) {
       <button
         type="button"
         className={`a-btn${o.featured ? ' on' : ''}`}
-        title="Показывать в карусели на главной"
+        title="Показывать на первом экране"
         onClick={() => setFile(file.id, { featured: !o.featured })}
       >
         ★
@@ -278,7 +278,7 @@ function FolderNode({ folder, depth, topId, siblingIds, ctx }) {
 
 /* ---------- Тексты и картинки по языкам ---------- */
 
-const UI_KEYS = Object.keys(DEFAULT_I18N.ru).filter((k) => /^(nav|btn|form|pay|donate|contact|all|open|count|empty)|Title$/.test(k));
+const UI_KEYS = Object.keys(DEFAULT_I18N.ru).filter((k) => /^(nav|btn|form|pay|donate|contact|all|open|count|empty|brief)|Title$/.test(k));
 
 const LISTS = [
   ['services', 'Услуги (с превью или роликом)', 'Добавить услугу', [['title', 'Название'], ['text', 'Описание', 'area'], ['image', 'Картинка-превью', 'media'], ['video', 'Ролик: YouTube, Drive или .mp4']]],

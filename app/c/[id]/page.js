@@ -22,7 +22,7 @@ export default async function CategoryPage({ params }) {
 
   return (
     <div style={theme(S)}>
-      <Header S={S} lang={lang} />
+      <Header S={S} lang={lang} cats={cats.map(({ id, title }) => ({ id, title }))} />
       <Effects />
       <main className="container cat-page">
         <Link href="/#works" className="back">

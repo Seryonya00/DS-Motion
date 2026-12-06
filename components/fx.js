@@ -110,56 +110,18 @@ export function Blob3D({ color1, color2 }) {
   return fail ? <div className="blob-fallback" /> : <canvas ref={ref} className="blob" aria-hidden="true" />;
 }
 
-/* Неоновые искры, поднимающиеся вверх */
-export function Sparks({ color }) {
-  const ref = useRef(null);
-  useEffect(() => {
-    if (calm()) return undefined;
-    const cv = ref.current;
-    const c = cv.getContext('2d');
-    const dots = Array.from({ length: 55 }, () => ({ x: Math.random(), y: Math.random(), s: 0.5 + Math.random() * 2, v: 0.0004 + Math.random() * 0.0012 }));
-    let raf;
-    const draw = () => {
-      if (cv.width !== cv.clientWidth || cv.height !== cv.clientHeight) {
-        cv.width = cv.clientWidth;
-        cv.height = cv.clientHeight;
-      }
-      c.clearRect(0, 0, cv.width, cv.height);
-      c.fillStyle = color;
-      for (const d of dots) {
-        d.y = d.y < 0 ? 1 : d.y - d.v;
-        c.globalAlpha = Math.min(1, d.y * 1.4);
-        c.fillRect(d.x * cv.width, d.y * cv.height, d.s, d.s * 3);
-      }
-      raf = requestAnimationFrame(draw);
-    };
-    draw();
-    return () => cancelAnimationFrame(raf);
-  }, [color]);
-  return <canvas ref={ref} className="sparks" aria-hidden="true" />;
-}
-
-/* Расшифровка заголовка и счётчик цифр при появлении */
-const GLYPHS = '#/<>_=+*01';
+/* Счётчик цифр при появлении */
 function animate(el) {
-  if (calm() || el.dataset.done) return;
   const node = el.firstChild;
-  if (!node || node.nodeType !== 3) return;
-  const text = node.nodeValue;
-  const num = el.hasAttribute('data-count') && /^\d+$/.test(text) ? Number(text) : null;
-  if (num === null && !el.classList.contains('title')) return;
+  if (calm() || el.dataset.done || !el.hasAttribute('data-count') || !/^\d+$/.test(node?.nodeValue || '')) return;
   el.dataset.done = '1';
+  const num = Number(node.nodeValue);
+  const from = num > 1900 ? num - 40 : 0;
   const start = performance.now();
   const step = (now) => {
-    const p = Math.min(1, (now - start) / 900);
-    if (num !== null) {
-      const from = num > 1900 ? num - 40 : 0;
-      node.nodeValue = String(Math.round(from + (num - from) * (1 - (1 - p) ** 3)));
-    } else {
-      node.nodeValue = [...text].map((ch, i) => (ch === ' ' || i < p * text.length ? ch : GLYPHS[Math.floor(Math.random() * GLYPHS.length)])).join('');
-    }
+    const p = Math.min(1, (now - start) / 1100);
+    node.nodeValue = String(Math.round(from + (num - from) * (1 - (1 - p) ** 3)));
     if (p < 1) requestAnimationFrame(step);
-    else node.nodeValue = text;
   };
   requestAnimationFrame(step);
 }
@@ -192,24 +154,19 @@ export function Effects() {
       });
     };
     const onMove = (e) => {
-      if (e.pointerType === 'mouse') {
-        document.documentElement.style.setProperty('--mx', `${e.clientX}px`);
-        document.documentElement.style.setProperty('--my', `${e.clientY}px`);
-        const btn = e.target.closest?.('.btn');
-        if (btn && !calm()) {
-          const r = btn.getBoundingClientRect();
-          btn.style.translate = `${(e.clientX - r.left - r.width / 2) * 0.12}px ${(e.clientY - r.top - r.height / 2) * 0.22}px`;
-        }
+      const spot = e.target.closest?.('.card');
+      if (spot) {
+        const r = spot.getBoundingClientRect();
+        spot.style.setProperty('--sx', `${e.clientX - r.left}px`);
+        spot.style.setProperty('--sy', `${e.clientY - r.top}px`);
       }
       const el = e.target.closest?.('[data-tilt]');
       if (!el || calm() || e.pointerType !== 'mouse') return;
       const b = el.getBoundingClientRect();
-      el.style.setProperty('--rx', `${(0.5 - (e.clientY - b.top) / b.height) * 9}deg`);
-      el.style.setProperty('--ry', `${((e.clientX - b.left) / b.width - 0.5) * 11}deg`);
+      el.style.setProperty('--rx', `${(0.5 - (e.clientY - b.top) / b.height) * 4}deg`);
+      el.style.setProperty('--ry', `${((e.clientX - b.left) / b.width - 0.5) * 5}deg`);
     };
     const onOut = (e) => {
-      const btn = e.target.closest?.('.btn');
-      if (btn && !btn.contains(e.relatedTarget)) btn.style.translate = '';
       const el = e.target.closest?.('[data-tilt]');
       if (el && !el.contains(e.relatedTarget)) {
         el.style.setProperty('--rx', '0deg');
@@ -230,7 +187,6 @@ export function Effects() {
   return (
     <>
       <i className="progress" aria-hidden="true" />
-      <i className="glow" aria-hidden="true" />
       <a className="up" href="#" aria-label="Up" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>↑</a>
     </>
   );
@@ -294,67 +250,6 @@ export function LangSwitch({ lang }) {
           {label}
         </button>
       ))}
-    </div>
-  );
-}
-
-/* Карусель работ дугой */
-export function Arc({ items }) {
-  const n = items.length;
-  const [i, setI] = useState(0);
-  const [paused, setPaused] = useState(false);
-  const touch = useRef(0);
-  useEffect(() => {
-    if (paused || n < 2 || calm()) return undefined;
-    const t = setTimeout(() => setI((v) => (v + 1) % n), 3600);
-    return () => clearTimeout(t);
-  }, [i, paused, n]);
-  if (!n) return null;
-  const k = i % n;
-  const half = Math.floor(n / 2);
-  const rel = (x) => {
-    const d = (((x - k) % n) + n) % n;
-    return d > half ? d - n : d;
-  };
-  const go = (d) => setI((v) => (v + d + n) % n);
-  const cur = items[k];
-  return (
-    <div
-      className="arc"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onTouchStart={(e) => (touch.current = e.touches[0].clientX)}
-      onTouchEnd={(e) => {
-        const d = e.changedTouches[0].clientX - touch.current;
-        if (Math.abs(d) > 40) go(d < 0 ? 1 : -1);
-      }}
-    >
-      <div className="arc-stage">
-        {items.map((it, x) => {
-          const d = rel(x);
-          const a = Math.abs(d);
-          const style = {
-            transform: `translate(calc(-50% + ${d} * var(--step)), ${a * a * 15}px) rotate(${d * 9}deg) scale(${d ? 0.9 - a * 0.03 : 1.08})`,
-            zIndex: 20 - a,
-            opacity: a > 3 ? 0 : 1 - a * 0.15,
-            pointerEvents: a > 3 ? 'none' : 'auto',
-          };
-          const img = <Thumb item={it} w={600} />;
-          return d === 0 ? (
-            <Link key={it.id} href={`/c/${it.catId}`} className="arc-card on" style={style}>{img}</Link>
-          ) : (
-            <button type="button" key={it.id} className="arc-card" style={style} onClick={() => setI(x)} aria-label={it.title}>{img}</button>
-          );
-        })}
-      </div>
-      <div className="arc-bar">
-        <button type="button" onClick={() => go(-1)} aria-label="Previous">‹</button>
-        <p>
-          <strong>{cur.catTitle}</strong>
-          <span>{cur.title}</span>
-        </p>
-        <button type="button" onClick={() => go(1)} aria-label="Next">›</button>
-      </div>
     </div>
   );
 }
