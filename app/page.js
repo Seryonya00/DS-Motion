@@ -46,7 +46,7 @@ export default async function Home() {
     <div style={theme(S)}>
       <Header S={S} lang={lang} cats={cats.map(({ id, title }) => ({ id, title }))} />
       <SideNav links={nav} />
-      {model && S.modelMode === 'float' && <Model3D src={model} mode="float" move={S.modelMove} angle={S.modelAngle} />}
+      {model && S.modelMode === 'float' && <Model3D src={model} mode="float" move={S.modelMove} angle={S.modelAngle} flip={!!S.modelFlip} />}
       <Effects />
       <main>
         <section id="home" className="container bento">
@@ -62,7 +62,7 @@ export default async function Home() {
           </div>
           <div className="card object">
             {model && S.modelMode !== 'float' ? (
-              <Model3D src={model} mode="hero" move={S.modelMove} angle={S.modelAngle} />
+              <Model3D src={model} mode="hero" move={S.modelMove} angle={S.modelAngle} flip={!!S.modelFlip} />
             ) : hero ? (
               <img src={hero} alt="" className="hero-img" referrerPolicy="no-referrer" />
             ) : (

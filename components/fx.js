@@ -147,8 +147,8 @@ function useAos() {
   }, []);
 }
 
-/* 3D-модель GLB: стоит в заданной позиции, при прокрутке чуть поворачивается и возвращается назад */
-export function Model3D({ src, mode = 'hero', move = 'scroll', angle = 0 }) {
+/* 3D-модель GLB: стоит на месте, смотрит на курсор и чуть поворачивается при прокрутке */
+export function Model3D({ src, mode = 'hero', move = 'cursor', angle = 0, flip = false }) {
   const ref = useRef(null);
   const [ok, setOk] = useState(true);
   useEffect(() => {
@@ -159,28 +159,57 @@ export function Model3D({ src, mode = 'hero', move = 'scroll', angle = 0 }) {
     const base = Number(angle) || 0;
     const set = (theta, phi) => el?.setAttribute('camera-orbit', `${theta.toFixed(2)}deg ${phi.toFixed(2)}deg ${dist}%`);
     set(base, 75);
-    if (move !== 'scroll' || calm()) return () => { off = true; };
+    if ((move !== 'scroll' && move !== 'cursor') || calm()) return () => { off = true; };
+    const look = move === 'cursor';
+    const dir = flip ? 1 : -1;
+    const t = { sc: 0, x: 0, y: 0 };
+    const c = { sc: 0, x: 0, y: 0 };
     let raf = 0;
-    let cur = 0;
-    let target = 0;
     const frame = () => {
-      cur += (target - cur) * 0.08;
-      set(base + cur * 50, 75 - cur * 8);
-      raf = Math.abs(target - cur) > 0.001 ? requestAnimationFrame(frame) : 0;
+      let busy = false;
+      for (const k of ['sc', 'x', 'y']) {
+        c[k] += (t[k] - c[k]) * 0.09;
+        if (Math.abs(t[k] - c[k]) > 0.0008) busy = true;
+      }
+      set(look ? base + dir * c.x * 38 + c.sc * 14 : base + c.sc * 50, look ? 75 - c.y * 9 - c.sc * 3 : 75 - c.sc * 8);
+      raf = busy ? requestAnimationFrame(frame) : 0;
+    };
+    const kick = () => {
+      if (!raf) raf = requestAnimationFrame(frame);
     };
     const onScroll = () => {
       const max = document.documentElement.scrollHeight - window.innerHeight;
-      target = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
-      if (!raf) raf = requestAnimationFrame(frame);
+      t.sc = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+      kick();
+    };
+    const onMove = (e) => {
+      if (e.pointerType !== 'mouse') return;
+      const r = el.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      t.x = Math.max(-1, Math.min(1, (e.clientX - cx) / (window.innerWidth / 2)));
+      t.y = Math.max(-1, Math.min(1, (e.clientY - cy) / (window.innerHeight / 2)));
+      kick();
+    };
+    const onLeave = () => {
+      t.x = 0;
+      t.y = 0;
+      kick();
     };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
+    if (look) {
+      window.addEventListener('pointermove', onMove);
+      document.documentElement.addEventListener('pointerleave', onLeave);
+    }
     return () => {
       off = true;
       cancelAnimationFrame(raf);
       window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('pointermove', onMove);
+      document.documentElement.removeEventListener('pointerleave', onLeave);
     };
-  }, [mode, move, angle]);
+  }, [mode, move, angle, flip]);
   if (!ok) return null;
   return (
     <div className={mode === 'float' ? 'model model-float' : 'model model-hero'} data-aos={mode === 'float' ? 'fade-left' : 'zoom-in'}>

@@ -439,11 +439,15 @@ function SiteForm({ s, update }) {
           <div className="a-field">
             <span>Как двигается модель</span>
             <div className="a-checks">
-              {[['scroll', 'Чуть поворачивается при прокрутке'], ['slow', 'Медленно вращается сама'], ['still', 'Неподвижно']].map(([k, label]) => (
-                <button type="button" key={k} className={`a-btn${(s.site.modelMove || 'scroll') === k ? ' on' : ''}`} onClick={() => set('modelMove', k)}>{label}</button>
+              {[['cursor', 'Смотрит на курсор'], ['scroll', 'Чуть поворачивается при прокрутке'], ['slow', 'Медленно вращается сама'], ['still', 'Неподвижно']].map(([k, label]) => (
+                <button type="button" key={k} className={`a-btn${(s.site.modelMove || 'cursor') === k ? ' on' : ''}`} onClick={() => set('modelMove', k)}>{label}</button>
               ))}
             </div>
-            <em>При прокрутке вниз модель плавно поворачивается, при возврате наверх возвращается в исходное положение. Мышкой модель крутить нельзя.</em>
+            <em>«Смотрит на курсор»: модель плавно поворачивается к мышке и слегка двигается при прокрутке. На телефоне курсора нет, там она реагирует на прокрутку. Мышкой модель крутить нельзя.</em>
+            <button type="button" className={`a-btn${s.site.modelFlip ? ' on' : ''}`} onClick={() => set('modelFlip', s.site.modelFlip ? '' : '1')}>
+              Отзеркалить поворот: {s.site.modelFlip ? 'да' : 'нет'}
+            </button>
+            <em>Если модель отворачивается от курсора, а не смотрит на него, включите эту кнопку.</em>
           </div>
           <label className="a-field">
             <span>Начальный поворот: {s.site.modelAngle || 0}°</span>
