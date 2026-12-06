@@ -86,12 +86,13 @@ h1, .title { background: linear-gradient(100deg, #fff 45%, rgba(255, 255, 255, 0
 .blob-fallback { width: 220px; aspect-ratio: 1; margin: 70px auto; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, var(--pink) 25%, var(--violet) 60%, #200507); }
 @keyframes float { 50% { translate: 0 -12px; } }
 @keyframes rise { from { opacity: 0; translate: 0 24px; filter: blur(6px); } }
-.showcase { display: flex; flex-direction: column; padding: 10px; gap: 10px; }
-.reel { position: relative; display: block; height: 210px; border-radius: 13px; overflow: hidden; background: var(--ink-2); }
+.showcase { padding: 0; min-height: 250px; }
+.reel { position: absolute; inset: 0; display: block; overflow: hidden; background: var(--ink-2); }
+.reel::after { content: ''; position: absolute; inset: auto 0 0; height: 90px; background: linear-gradient(transparent, #0a0607d9); pointer-events: none; }
 .reel img, .reel .thumb-fail { width: 100%; height: 100%; object-fit: cover; display: block; animation: zoom 0.8s; }
 @keyframes zoom { from { opacity: 0; scale: 1.12; } }
-.reel span { position: absolute; left: 10px; bottom: 10px; padding: 5px 12px; border-radius: 99px; background: #0a0607cc; font-size: 0.78rem; font-weight: 600; backdrop-filter: blur(8px); }
-.reel-dots { display: flex; justify-content: center; gap: 6px; }
+.reel span { position: absolute; left: 12px; top: 12px; z-index: 1; padding: 5px 12px; border-radius: 99px; background: #0a0607cc; font-size: 0.78rem; font-weight: 600; backdrop-filter: blur(8px); }
+.reel-dots { position: absolute; left: 0; right: 0; bottom: 14px; z-index: 2; display: flex; justify-content: center; gap: 6px; }
 .reel-dots button { width: 18px; height: 4px; padding: 0; border: 0; border-radius: 4px; background: #fff3; transition: 0.3s; }
 .reel-dots button.on { width: 34px; background: var(--violet); }
 .stats { display: grid; grid-template-columns: 1fr 1fr; }
@@ -117,8 +118,14 @@ h1, .title { background: linear-gradient(100deg, #fff 45%, rgba(255, 255, 255, 0
 .fx [data-reveal] { opacity: 0; translate: 0 28px; transition: opacity 0.7s, translate 0.7s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .fx [data-reveal].seen { opacity: 1; translate: 0 0; }
 [data-tilt] { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform 0.25s, opacity 0.7s, translate 0.7s; }
-.tabs { display: flex; gap: 6px; overflow-x: auto; padding: 4px; margin: 0 auto 16px; width: fit-content; max-width: 100%; border-radius: 99px; border: 1px solid var(--line); background: var(--glass); }
-.tabs button { flex: none; padding: 8px 15px; border: 0; border-radius: 99px; background: none; color: var(--muted); font-weight: 600; font-size: 0.84rem; transition: 0.2s; }
+.tabs-wrap { display: flex; align-items: center; justify-content: center; gap: 8px; max-width: 100%; margin: 0 auto 16px; }
+.tabs { display: flex; gap: 6px; flex: 0 1 auto; min-width: 0; overflow-x: auto; padding: 4px; border-radius: 99px; border: 1px solid var(--line); background: var(--glass); scrollbar-width: none; cursor: grab; user-select: none; -webkit-user-select: none; overscroll-behavior-x: contain; }
+.tabs::-webkit-scrollbar { display: none; }
+.tabs:active { cursor: grabbing; }
+.tabs-arrow { flex: none; width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line); background: var(--glass); font-size: 1.4rem; line-height: 1; transition: 0.2s; }
+.tabs-arrow:hover:not(:disabled) { background: var(--violet); border-color: var(--violet); }
+.tabs-arrow:disabled { opacity: 0.3; cursor: default; }
+.tabs button { flex: none; padding: 8px 15px; border: 0; border-radius: 99px; background: none; color: var(--muted); font-weight: 600; font-size: 0.84rem; white-space: nowrap; transition: 0.2s; }
 .tabs button.on { background: #fff; color: #17090a; }
 .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
 .work { aspect-ratio: 4 / 3; padding: 0; animation: rise 0.5s both; transition: border-color 0.3s, box-shadow 0.3s; }
@@ -260,8 +267,8 @@ h1, .title { background: linear-gradient(100deg, #fff 45%, rgba(255, 255, 255, 0
   .object { min-height: 270px; }
   .section { padding-top: 64px; }
   .grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tabs-arrow { width: 34px; height: 34px; }
   .work > span { display: none; }
-  .tabs { border-radius: 18px; }
   .up { display: none; }
   .offers { grid-template-columns: 1fr; }
   .lb { padding: 56px 10px; }
