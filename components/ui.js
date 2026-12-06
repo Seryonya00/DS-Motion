@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { src, altSrc, imageUrl, videoInfo, videoPreview } from '../lib/shared';
 
 /* Картинка работы: своё превью из админки или файл из Google Drive с запасным адресом */
@@ -38,7 +39,9 @@ export function Viewer({ item, onClose, onStep }) {
     e.stopPropagation();
     onStep(d);
   };
-  return (
+  const [host, setHost] = useState(null);
+  useEffect(() => setHost(document.body), []);
+  const view = (
     <div className="lb" role="dialog" aria-modal="true" onClick={onClose}>
       <button type="button" className="lb-x" onClick={onClose} aria-label="Close">×</button>
       {onStep && (
@@ -63,6 +66,8 @@ export function Viewer({ item, onClose, onStep }) {
       </figure>
     </div>
   );
+  // Выводим поверх страницы, иначе анимированный блок сдвигает окно просмотра
+  return host ? createPortal(view, host) : null;
 }
 
 /* Сетка работ + фильтр по подкатегориям + просмотр на весь экран */
