@@ -19,7 +19,8 @@ export function Reel({ items }) {
   return (
     <>
       <Link href={`/c/${cur.catId}`} className="reel">
-        <Thumb key={cur.id} item={cur} w={900} />
+        <Thumb key={`bg${cur.id}`} item={cur} w={500} alt="" className="reel-bg" />
+        <Thumb key={cur.id} item={cur} w={1200} className="reel-img" />
         <span>{cur.catTitle}</span>
       </Link>
       <div className="reel-dots">

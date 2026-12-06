@@ -105,6 +105,8 @@ export function Blob3D({ color1, color2 }) {
       cancelAnimationFrame(raf);
       io.disconnect();
       window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('touchstart', onTouch);
+      window.removeEventListener('touchmove', onTouch);
     };
   }, [color1, color2]);
   return fail ? <div className="blob-fallback" /> : <canvas ref={ref} className="blob" aria-hidden="true" />;
@@ -181,15 +183,16 @@ export function Model3D({ src, mode = 'hero', move = 'cursor', angle = 0, flip =
       t.sc = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
       kick();
     };
-    const onMove = (e) => {
-      if (e.pointerType !== 'mouse') return;
+    const aim = (x, y) => {
       const r = el.getBoundingClientRect();
-      const cx = r.left + r.width / 2;
-      const cy = r.top + r.height / 2;
-      t.x = Math.max(-1, Math.min(1, (e.clientX - cx) / (window.innerWidth / 2)));
-      t.y = Math.max(-1, Math.min(1, (e.clientY - cy) / (window.innerHeight / 2)));
+      t.x = Math.max(-1, Math.min(1, (x - (r.left + r.width / 2)) / (window.innerWidth / 2)));
+      t.y = Math.max(-1, Math.min(1, (y - (r.top + r.height / 2)) / (window.innerHeight / 2)));
       kick();
     };
+    const onMove = (e) => {
+      if (e.pointerType === 'mouse') aim(e.clientX, e.clientY);
+    };
+    const onTouch = (e) => aim(e.touches[0].clientX, e.touches[0].clientY);
     const onLeave = () => {
       t.x = 0;
       t.y = 0;
@@ -199,6 +202,8 @@ export function Model3D({ src, mode = 'hero', move = 'cursor', angle = 0, flip =
     window.addEventListener('scroll', onScroll, { passive: true });
     if (look) {
       window.addEventListener('pointermove', onMove);
+      window.addEventListener('touchstart', onTouch, { passive: true });
+      window.addEventListener('touchmove', onTouch, { passive: true });
       document.documentElement.addEventListener('pointerleave', onLeave);
     }
     return () => {
