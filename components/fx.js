@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { LANGS } from '../lib/shared';
+import 'aos/dist/aos.css';
 import { Thumb } from './ui';
 
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -127,7 +128,73 @@ function animate(el) {
 }
 
 /* Появление блоков при прокрутке и наклон карточек за мышью */
+/* Библиотека AOS: появление блоков при прокрутке */
+function useAos() {
+  useEffect(() => {
+    let off = false;
+    const showAll = () => document.querySelectorAll('[data-aos]').forEach((el) => el.classList.add('aos-animate'));
+    if (calm()) return showAll();
+    import('aos')
+      .then(({ default: AOS }) => {
+        if (off) return;
+        AOS.init({ duration: 800, easing: 'ease-out-cubic', once: true, offset: 70 });
+        AOS.refreshHard();
+      })
+      .catch(showAll);
+    return () => {
+      off = true;
+    };
+  }, []);
+}
+
+/* 3D-модель GLB: крутится и двигается вместе с прокруткой страницы */
+export function Model3D({ src, mode = 'hero' }) {
+  const ref = useRef(null);
+  const [ok, setOk] = useState(true);
+  useEffect(() => {
+    let off = false;
+    import('@google/model-viewer').catch(() => !off && setOk(false));
+    const el = ref.current;
+    let raf = 0;
+    const turn = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        if (!el || calm()) return;
+        const y = window.scrollY;
+        el.setAttribute('camera-orbit', `${(y * 0.22) % 360}deg ${75 - Math.min(y / 60, 18)}deg ${mode === 'float' ? 130 : 105}%`);
+      });
+    };
+    turn();
+    window.addEventListener('scroll', turn, { passive: true });
+    return () => {
+      off = true;
+      cancelAnimationFrame(raf);
+      window.removeEventListener('scroll', turn);
+    };
+  }, [mode]);
+  if (!ok) return null;
+  return (
+    <div className={mode === 'float' ? 'model model-float' : 'model model-hero'} data-aos={mode === 'float' ? 'fade-left' : 'zoom-in'}>
+      <model-viewer
+        ref={ref}
+        src={src}
+        alt="3D"
+        loading="eager"
+        reveal="auto"
+        interaction-prompt="none"
+        disable-zoom=""
+        shadow-intensity="0.8"
+        exposure="1.1"
+        camera-orbit="0deg 75deg 105%"
+        {...(mode === 'hero' ? { 'camera-controls': '', 'touch-action': 'pan-y' } : {})}
+        style={{ width: '100%', height: '100%', background: 'transparent', '--poster-color': 'transparent' }}
+      />
+    </div>
+  );
+}
+
 export function Effects() {
+  useAos();
   useEffect(() => {
     const els = document.querySelectorAll('[data-reveal], [data-count]');
     const io = new IntersectionObserver(

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { DEFAULT_I18N, DEFAULT_SITE, LANGS, SECTIONS, imageUrl, localize, sortBy, src } from '../../lib/shared';
+import { AOS_STYLES, DEFAULT_I18N, DEFAULT_SITE, LANGS, SECTIONS, imageUrl, localize, sortBy, src } from '../../lib/shared';
 
 /* ---------- Вход ---------- */
 
@@ -128,6 +128,55 @@ function MediaField({ label, value, onChange, hint }) {
         <button type="button" className="a-btn" onClick={() => onChange('')}>Убрать</button>
       </div>
       {(state || hint) && <em>{state || hint}</em>}
+    </div>
+  );
+}
+
+/* ---------- 3D-модель GLB: загрузить файл или вставить ссылку ---------- */
+
+const GLB_LIMIT = 650000;
+
+function ModelField({ value, onChange }) {
+  const [state, setState] = useState('');
+  function pick(e) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!/\.glb$/i.test(file.name)) return setState('Нужен файл формата .glb');
+    if (file.size > GLB_LIMIT)
+      return setState(`Файл ${Math.round(file.size / 1024)} КБ, а можно до ${Math.round(GLB_LIMIT / 1024)} КБ. Сожмите модель (gltf.report, Draco) или вставьте ссылку на .glb.`);
+    setState('Загружаю…');
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const data = String(reader.result).replace(/^data:[^;]*;base64,/, 'data:model/gltf-binary;base64,');
+        const r = await fetch('/api/admin/upload', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ data }),
+        });
+        const j = await r.json();
+        if (!r.ok) throw new Error(j.error);
+        onChange(j.url);
+        setState('Загружено. Не забудь нажать «Сохранить».');
+      } catch (err) {
+        setState(String(err.message || 'Не удалось загрузить'));
+      }
+    };
+    reader.readAsDataURL(file);
+  }
+  return (
+    <div className="a-field">
+      <span>3D-модель (файл .glb)</span>
+      <div className="a-media" style={{ gridTemplateColumns: '1fr auto auto' }}>
+        <input type="text" value={value || ''} onChange={(e) => onChange(e.target.value)} placeholder="Ссылка https://…/model.glb или загрузите файл" />
+        <label className="a-btn">
+          Загрузить .glb
+          <input type="file" accept=".glb,model/gltf-binary" onChange={pick} hidden />
+        </label>
+        <button type="button" className="a-btn" onClick={() => onChange('')}>Убрать</button>
+      </div>
+      <em>{state || 'Файл до 650 КБ. Для больших моделей положите .glb на свой хостинг и вставьте ссылку (хостинг должен разрешать доступ с других сайтов).'}</em>
     </div>
   );
 }
@@ -375,6 +424,26 @@ function SiteForm({ s, update }) {
           {field('freelancehunt', 'Freelancehunt')}
           {field('instagram', 'Instagram')}
           {field('behance', 'Behance')}
+
+          <h2>3D-модель и анимации при прокрутке</h2>
+          <ModelField value={s.site.model} onChange={(v) => set('model', v)} />
+          <div className="a-field">
+            <span>Где показывать модель</span>
+            <div className="a-checks">
+              {[['hero', 'В первом экране'], ['float', 'Летит рядом со страницей']].map(([k, label]) => (
+                <button type="button" key={k} className={`a-btn${(s.site.modelMode || 'hero') === k ? ' on' : ''}`} onClick={() => set('modelMode', k)}>{label}</button>
+              ))}
+            </div>
+            <em>Модель вращается и наклоняется при прокрутке. В режиме «Летит» она плывёт вниз вместе со страницей (на телефоне скрыта).</em>
+          </div>
+          <div className="a-field">
+            <span>Анимация блоков при прокрутке (AOS)</span>
+            <div className="a-checks">
+              {AOS_STYLES.map(([k, label]) => (
+                <button type="button" key={k} className={`a-btn${(s.site.aosStyle || 'fade-up') === k ? ' on' : ''}`} onClick={() => set('aosStyle', k)}>{label}</button>
+              ))}
+            </div>
+          </div>
 
           <h2>Цвета</h2>
           {['accent', 'accent2'].map((k, i) => (

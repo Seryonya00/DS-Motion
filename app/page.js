@@ -1,8 +1,8 @@
 import { loadPublic } from '../lib/server';
 import { getLang } from '../lib/lang';
-import { imageUrl, safeHref } from '../lib/shared';
+import { aosStyle, imageUrl, modelUrl, safeHref } from '../lib/shared';
 import { Header, Footer, contactLinks, theme, visibleSections } from '../components/Chrome';
-import { Blob3D, ContactForm, Effects, SideNav } from '../components/fx';
+import { Blob3D, ContactForm, Effects, Model3D, SideNav } from '../components/fx';
 import { Services } from '../components/Services';
 import { Reel, Works } from '../components/Showcase';
 import { Brief } from '../components/Brief';
@@ -11,11 +11,11 @@ export const dynamic = 'force-dynamic';
 
 const ext = { target: '_blank', rel: 'noopener noreferrer' };
 
-function Offers({ list, button }) {
+function Offers({ list, button, aos }) {
   return (
     <div className="offers">
       {list.map((p, i) => (
-        <article key={i} className="offer card" data-tilt data-reveal>
+        <article key={i} className="offer card" data-aos={aos}>
           {imageUrl(p.image) && <img src={imageUrl(p.image, 700)} alt="" loading="lazy" referrerPolicy="no-referrer" />}
           <h3>{p.title}</h3>
           {p.price && <b>{p.price}</b>}
@@ -37,6 +37,8 @@ export default async function Home() {
   const links = contactLinks(S);
   const tg = safeHref(S.telegram);
   const hero = imageUrl(S.heroImage, 1400);
+  const aos = aosStyle(S.aosStyle);
+  const model = modelUrl(S.model);
   const photo = imageUrl(S.aboutImage || S.avatarId, 700);
   const formOn = !!(process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID);
 
@@ -44,6 +46,7 @@ export default async function Home() {
     <div style={theme(S)}>
       <Header S={S} lang={lang} cats={cats.map(({ id, title }) => ({ id, title }))} />
       <SideNav links={nav} />
+      {model && S.modelMode === 'float' && <Model3D src={model} mode="float" />}
       <Effects />
       <main>
         <section id="home" className="container bento">
@@ -58,7 +61,13 @@ export default async function Home() {
             </div>
           </div>
           <div className="card object">
-            {hero ? <img src={hero} alt="" className="hero-img" referrerPolicy="no-referrer" /> : <Blob3D color1={S.accent} color2={S.accent2} />}
+            {model && S.modelMode !== 'float' ? (
+              <Model3D src={model} mode="hero" />
+            ) : hero ? (
+              <img src={hero} alt="" className="hero-img" referrerPolicy="no-referrer" />
+            ) : (
+              <Blob3D color1={S.accent} color2={S.accent2} />
+            )}
           </div>
           <div className="card showcase">
             <Reel items={featured.slice(0, 6)} />
@@ -80,21 +89,21 @@ export default async function Home() {
 
         {has('works') && (
           <section id="works" className="container section">
-            <div className="head" data-reveal><span className="tag">{S.navWorks}</span><h2 className="title">{S.worksTitle}</h2></div>
-            {cats.length ? <Works cats={cats} allLabel={S.all} openLabel={S.open} /> : <p className="empty">{error ? '…' : S.empty}</p>}
+            <div className="head" data-aos={aos}><span className="tag">{S.navWorks}</span><h2 className="title">{S.worksTitle}</h2></div>
+            {cats.length ? <div data-aos={aos}><Works cats={cats} allLabel={S.all} openLabel={S.open} /></div> : <p className="empty">{error ? '…' : S.empty}</p>}
           </section>
         )}
 
         {has('about') && (
           <section id="about" className="container section">
-            <div className="head" data-reveal><span className="tag">{S.navAbout}</span><h2 className="title">{S.aboutTitle}</h2></div>
+            <div className="head" data-aos={aos}><span className="tag">{S.navAbout}</span><h2 className="title">{S.aboutTitle}</h2></div>
             <div className="about">
-              <div className="card about-text" data-reveal>
+              <div className="card about-text" data-aos={aos}>
                 {photo && <img className="avatar" src={photo} alt={S.name} referrerPolicy="no-referrer" />}
                 <p>{S.about}</p>
                 <small>{S.name}, {S.location}</small>
               </div>
-              <ul className="card skills" data-reveal>
+              <ul className="card skills" data-reveal data-aos={aos}>
                 {S.skills.map((k, i) => {
                   const level = Math.max(0, Math.min(100, Number(k.level) || 0));
                   return (
@@ -110,25 +119,25 @@ export default async function Home() {
 
         {has('services') && (
           <section id="services" className="container section">
-            <div className="head" data-reveal><span className="tag">{S.navServices}</span><h2 className="title">{S.servicesTitle}</h2></div>
-            <Services list={S.services} />
+            <div className="head" data-aos={aos}><span className="tag">{S.navServices}</span><h2 className="title">{S.servicesTitle}</h2></div>
+            <div data-aos={aos}><Services list={S.services} /></div>
           </section>
         )}
 
         {has('brief') && (
           <section id="brief" className="container section">
-            <div className="head" data-reveal><span className="tag">{S.navBrief}</span><h2 className="title">{S.briefTitle}</h2></div>
+            <div className="head" data-aos={aos}><span className="tag">{S.navBrief}</span><h2 className="title">{S.briefTitle}</h2></div>
             <p className="sub">{S.briefText}</p>
-            <Brief S={S} telegram={tg} />
+            <div data-aos={aos}><Brief S={S} telegram={tg} /></div>
           </section>
         )}
 
         {has('reviews') && (
           <section id="reviews" className="container section">
-            <div className="head" data-reveal><span className="tag">{S.navReviews}</span><h2 className="title">{S.reviewsTitle}</h2></div>
+            <div className="head" data-aos={aos}><span className="tag">{S.navReviews}</span><h2 className="title">{S.reviewsTitle}</h2></div>
             <div className="offers">
               {S.reviews.map((r, i) => (
-                <blockquote key={i} className="offer card" data-reveal data-tilt>
+                <blockquote key={i} className="offer card" data-aos={aos}>
                   {imageUrl(r.image) && <img className="face" src={imageUrl(r.image, 200)} alt="" referrerPolicy="no-referrer" />}
                   <p>{r.text}</p>
                   {safeHref(r.url) ? <a href={safeHref(r.url)} {...ext}>{r.name}</a> : <cite>{r.name}</cite>}
@@ -140,23 +149,23 @@ export default async function Home() {
 
         {has('pay') && (
           <section id="pay" className="container section center">
-            <div className="head" data-reveal><span className="tag">{S.navPay}</span><h2 className="title">{S.payTitle}</h2></div>
+            <div className="head" data-aos={aos}><span className="tag">{S.navPay}</span><h2 className="title">{S.payTitle}</h2></div>
             <p className="sub">{S.payText}</p>
-            <Offers list={S.payments} button={S.payBtn} />
+            <Offers list={S.payments} button={S.payBtn} aos={aos} />
           </section>
         )}
 
         {has('donate') && (
           <section id="donate" className="container section center">
-            <div className="head" data-reveal><span className="tag">{S.navDonate}</span><h2 className="title">{S.donateTitle}</h2></div>
+            <div className="head" data-aos={aos}><span className="tag">{S.navDonate}</span><h2 className="title">{S.donateTitle}</h2></div>
             <p className="sub">{S.donateText}</p>
-            <Offers list={S.donate} button={S.donateBtn} />
+            <Offers list={S.donate} button={S.donateBtn} aos={aos} />
           </section>
         )}
 
         {has('contact') && (
           <section id="contact" className="container section">
-            <div className="card contact" data-reveal>
+            <div className="card contact" data-aos={aos}>
               <div>
                 <span className="tag">{S.navContact}</span>
                 <h2 className="title">{S.contactTitle}</h2>
