@@ -147,31 +147,40 @@ function useAos() {
   }, []);
 }
 
-/* 3D-модель GLB: крутится и двигается вместе с прокруткой страницы */
-export function Model3D({ src, mode = 'hero' }) {
+/* 3D-модель GLB: стоит в заданной позиции, при прокрутке чуть поворачивается и возвращается назад */
+export function Model3D({ src, mode = 'hero', move = 'scroll', angle = 0 }) {
   const ref = useRef(null);
   const [ok, setOk] = useState(true);
   useEffect(() => {
     let off = false;
     import('@google/model-viewer').catch(() => !off && setOk(false));
     const el = ref.current;
+    const dist = mode === 'float' ? 130 : 105;
+    const base = Number(angle) || 0;
+    const set = (theta, phi) => el?.setAttribute('camera-orbit', `${theta.toFixed(2)}deg ${phi.toFixed(2)}deg ${dist}%`);
+    set(base, 75);
+    if (move !== 'scroll' || calm()) return () => { off = true; };
     let raf = 0;
-    const turn = () => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => {
-        if (!el || calm()) return;
-        const y = window.scrollY;
-        el.setAttribute('camera-orbit', `${(y * 0.22) % 360}deg ${75 - Math.min(y / 60, 18)}deg ${mode === 'float' ? 130 : 105}%`);
-      });
+    let cur = 0;
+    let target = 0;
+    const frame = () => {
+      cur += (target - cur) * 0.08;
+      set(base + cur * 50, 75 - cur * 8);
+      raf = Math.abs(target - cur) > 0.001 ? requestAnimationFrame(frame) : 0;
     };
-    turn();
-    window.addEventListener('scroll', turn, { passive: true });
+    const onScroll = () => {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      target = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+      if (!raf) raf = requestAnimationFrame(frame);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
     return () => {
       off = true;
       cancelAnimationFrame(raf);
-      window.removeEventListener('scroll', turn);
+      window.removeEventListener('scroll', onScroll);
     };
-  }, [mode]);
+  }, [mode, move, angle]);
   if (!ok) return null;
   return (
     <div className={mode === 'float' ? 'model model-float' : 'model model-hero'} data-aos={mode === 'float' ? 'fade-left' : 'zoom-in'}>
@@ -183,11 +192,12 @@ export function Model3D({ src, mode = 'hero' }) {
         reveal="auto"
         interaction-prompt="none"
         disable-zoom=""
+        disable-pan=""
         shadow-intensity="0.8"
         exposure="1.1"
-        camera-orbit="0deg 75deg 105%"
-        {...(mode === 'hero' ? { 'camera-controls': '', 'touch-action': 'pan-y' } : {})}
-        style={{ width: '100%', height: '100%', background: 'transparent', '--poster-color': 'transparent' }}
+        camera-orbit={`${Number(angle) || 0}deg 75deg ${mode === 'float' ? 130 : 105}%`}
+        {...(move === 'slow' && !calm() ? { 'auto-rotate': '', 'auto-rotate-delay': '0', 'rotation-per-second': '7deg' } : {})}
+        style={{ width: '100%', height: '100%', background: 'transparent', pointerEvents: 'none', '--poster-color': 'transparent' }}
       />
     </div>
   );

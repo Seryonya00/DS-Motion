@@ -239,7 +239,7 @@ h1, .title { background: linear-gradient(100deg, #fff 45%, rgba(255, 255, 255, 0
 .model { position: relative; }
 .model-hero { position: absolute; inset: 0; z-index: 1; }
 .model-float { position: fixed; right: 2vw; top: calc(16vh + var(--progress, 0) * 42vh); z-index: 30; width: min(300px, 24vw); aspect-ratio: 3 / 4; pointer-events: none; }
-.model-float model-viewer { pointer-events: none; }
+.model model-viewer { pointer-events: none; }
 [data-aos] { will-change: transform, opacity; }
 
 /* Адаптив */

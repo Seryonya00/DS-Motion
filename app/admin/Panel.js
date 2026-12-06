@@ -434,8 +434,22 @@ function SiteForm({ s, update }) {
                 <button type="button" key={k} className={`a-btn${(s.site.modelMode || 'hero') === k ? ' on' : ''}`} onClick={() => set('modelMode', k)}>{label}</button>
               ))}
             </div>
-            <em>Модель вращается и наклоняется при прокрутке. В режиме «Летит» она плывёт вниз вместе со страницей (на телефоне скрыта).</em>
+            <em>В режиме «Летит» модель плывёт вниз вместе со страницей (на телефоне скрыта).</em>
           </div>
+          <div className="a-field">
+            <span>Как двигается модель</span>
+            <div className="a-checks">
+              {[['scroll', 'Чуть поворачивается при прокрутке'], ['slow', 'Медленно вращается сама'], ['still', 'Неподвижно']].map(([k, label]) => (
+                <button type="button" key={k} className={`a-btn${(s.site.modelMove || 'scroll') === k ? ' on' : ''}`} onClick={() => set('modelMove', k)}>{label}</button>
+              ))}
+            </div>
+            <em>При прокрутке вниз модель плавно поворачивается, при возврате наверх возвращается в исходное положение. Мышкой модель крутить нельзя.</em>
+          </div>
+          <label className="a-field">
+            <span>Начальный поворот: {s.site.modelAngle || 0}°</span>
+            <input type="range" min="0" max="360" step="5" value={Number(s.site.modelAngle) || 0} onChange={(e) => set('modelAngle', e.target.value)} />
+            <em>Каким боком модель стоит вначале. Подберите, чтобы она смотрела как нужно.</em>
+          </label>
           <div className="a-field">
             <span>Анимация блоков при прокрутке (AOS)</span>
             <div className="a-checks">
