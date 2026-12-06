@@ -148,15 +148,61 @@ function useAos() {
   }, []);
 }
 
-/* 3D-модель GLB: стоит на месте, смотрит на курсор и чуть поворачивается при прокрутке */
+/* 3D-модель GLB. В режиме «Смотрит на курсор» тело стоит на месте, а поворачивается только голова:
+   самая верхняя часть модели вращается вокруг своей точки (шеи). Если модель цельная, поворачивается камера. */
+const symbolOf = (o, name) => Object.getOwnPropertySymbols(o).find((s) => s.description === name);
+
+function findHead(el) {
+  try {
+    const key = symbolOf(el, 'scene');
+    const scene = key && el[key];
+    if (!scene?.traverse) return null;
+    scene.updateMatrixWorld?.(true);
+    const parts = [];
+    scene.traverse((o) => {
+      if (o.isMesh && o.geometry?.attributes?.position?.count > 5000) parts.push(o);
+    });
+    if (parts.length < 2) return null;
+    let top = -Infinity;
+    let mesh = null;
+    for (const m of parts) {
+      if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+      const c = m.position.clone();
+      m.geometry.boundingBox.getCenter(c);
+      c.applyMatrix4(m.matrixWorld);
+      if (c.y > top) {
+        top = c.y;
+        mesh = m;
+      }
+    }
+    return mesh && { scene, mesh, base: mesh.quaternion.clone(), v: mesh.position.clone(), camSet: false };
+  } catch {
+    return null;
+  }
+}
+
+function aimHead(h, yaw, pitch) {
+  const qy = h.base.clone().setFromAxisAngle(h.v.set(0, 1, 0), yaw);
+  const qx = h.base.clone().setFromAxisAngle(h.v.set(1, 0, 0), pitch);
+  h.mesh.quaternion.copy(qy).multiply(qx).multiply(h.base);
+  h.scene.queueRender?.();
+}
+
 export function Model3D({ src, mode = 'hero', move = 'cursor', angle = 0, flip = false, fallback = null }) {
   const ref = useRef(null);
+  const head = useRef(null);
+  const kickRef = useRef(null);
   const [status, setStatus] = useState('loading');
   useEffect(() => {
     setStatus('loading');
+    head.current = null;
     const el = ref.current;
     if (!el) return undefined;
-    const done = () => setStatus('ready');
+    const done = () => {
+      setStatus('ready');
+      head.current = move === 'cursor' ? findHead(el) : null;
+      kickRef.current?.();
+    };
     const fail = (e) => {
       console.error('3D model failed to load:', src, e?.detail || e);
       setStatus('error');
@@ -167,7 +213,7 @@ export function Model3D({ src, mode = 'hero', move = 'cursor', angle = 0, flip =
       el.removeEventListener('load', done);
       el.removeEventListener('error', fail);
     };
-  }, [src]);
+  }, [src, move]);
   useEffect(() => {
     let off = false;
     import('@google/model-viewer').catch((e) => {
@@ -189,24 +235,34 @@ export function Model3D({ src, mode = 'hero', move = 'cursor', angle = 0, flip =
     const frame = () => {
       let busy = false;
       for (const k of ['sc', 'x', 'y']) {
-        c[k] += (t[k] - c[k]) * 0.09;
-        if (Math.abs(t[k] - c[k]) > 0.0008) busy = true;
+        c[k] += (t[k] - c[k]) * 0.1;
+        if (Math.abs(t[k] - c[k]) > 0.001) busy = true;
       }
-      set(look ? base + dir * c.x * 38 + c.sc * 14 : base + c.sc * 50, look ? 75 - c.y * 9 - c.sc * 3 : 75 - c.sc * 8);
+      const h = head.current;
+      if (look && h) {
+        if (!h.camSet) {
+          set(base, 75);
+          h.camSet = true;
+        }
+        aimHead(h, -dir * c.x * 0.85, c.y * 0.35);
+      } else {
+        set(look ? base + dir * c.x * 38 + c.sc * 14 : base + c.sc * 50, look ? 75 - c.y * 9 - c.sc * 3 : 75 - c.sc * 8);
+      }
       raf = busy ? requestAnimationFrame(frame) : 0;
     };
     const kick = () => {
       if (!raf) raf = requestAnimationFrame(frame);
     };
+    kickRef.current = kick;
     const onScroll = () => {
       const max = document.documentElement.scrollHeight - window.innerHeight;
       t.sc = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
-      kick();
+      if (!(look && head.current)) kick();
     };
     const aim = (x, y) => {
       const r = el.getBoundingClientRect();
-      t.x = Math.max(-1, Math.min(1, (x - (r.left + r.width / 2)) / (window.innerWidth / 2)));
-      t.y = Math.max(-1, Math.min(1, (y - (r.top + r.height / 2)) / (window.innerHeight / 2)));
+      t.x = Math.max(-1, Math.min(1, (x - (r.left + r.width / 2)) / (window.innerWidth * 0.4)));
+      t.y = Math.max(-1, Math.min(1, (y - (r.top + r.height / 2)) / (window.innerHeight * 0.4)));
       kick();
     };
     const onMove = (e) => {
@@ -221,16 +277,19 @@ export function Model3D({ src, mode = 'hero', move = 'cursor', angle = 0, flip =
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     if (look) {
-      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointermove', onMove, { passive: true });
       window.addEventListener('touchstart', onTouch, { passive: true });
       window.addEventListener('touchmove', onTouch, { passive: true });
       document.documentElement.addEventListener('pointerleave', onLeave);
     }
     return () => {
       off = true;
+      kickRef.current = null;
       cancelAnimationFrame(raf);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('touchstart', onTouch);
+      window.removeEventListener('touchmove', onTouch);
       document.documentElement.removeEventListener('pointerleave', onLeave);
     };
   }, [mode, move, angle, flip]);
@@ -247,7 +306,7 @@ export function Model3D({ src, mode = 'hero', move = 'cursor', angle = 0, flip =
         interaction-prompt="none"
         disable-zoom=""
         disable-pan=""
-        shadow-intensity="0.8"
+        shadow-intensity="0"
         exposure="1.1"
         camera-orbit={`${Number(angle) || 0}deg 75deg ${mode === 'float' ? 130 : 105}%`}
         {...(move === 'slow' && !calm() ? { 'auto-rotate': '', 'auto-rotate-delay': '0', 'rotation-per-second': '7deg' } : {})}
@@ -277,25 +336,39 @@ export function Effects() {
     els.forEach((el) => io.observe(el));
     let raf = 0;
     const onScroll = () => {
-      cancelAnimationFrame(raf);
+      if (raf) return;
       raf = requestAnimationFrame(() => {
+        raf = 0;
         const max = document.documentElement.scrollHeight - window.innerHeight;
-        document.documentElement.style.setProperty('--progress', max > 0 ? window.scrollY / max : 0);
-        if (!calm()) document.documentElement.style.setProperty('--scroll', `${window.scrollY}px`);
+        const p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+        const bar = document.querySelector('.progress');
+        const up = document.querySelector('.up');
+        const fl = document.querySelector('.model-float');
+        if (bar) bar.style.transform = `scaleX(${p})`;
+        if (up) up.style.opacity = Math.min(1, p * 12);
+        if (fl) fl.style.setProperty('--progress', p);
       });
     };
+    let mv = null;
+    let mraf = 0;
     const onMove = (e) => {
-      const spot = e.target.closest?.('.card');
-      if (spot) {
-        const r = spot.getBoundingClientRect();
-        spot.style.setProperty('--sx', `${e.clientX - r.left}px`);
-        spot.style.setProperty('--sy', `${e.clientY - r.top}px`);
-      }
-      const el = e.target.closest?.('[data-tilt]');
-      if (!el || calm() || e.pointerType !== 'mouse') return;
-      const b = el.getBoundingClientRect();
-      el.style.setProperty('--rx', `${(0.5 - (e.clientY - b.top) / b.height) * 4}deg`);
-      el.style.setProperty('--ry', `${((e.clientX - b.left) / b.width - 0.5) * 5}deg`);
+      mv = e;
+      if (mraf) return;
+      mraf = requestAnimationFrame(() => {
+        mraf = 0;
+        const ev = mv;
+        const spot = ev.target.closest?.('.card');
+        if (spot) {
+          const r = spot.getBoundingClientRect();
+          spot.style.setProperty('--sx', `${ev.clientX - r.left}px`);
+          spot.style.setProperty('--sy', `${ev.clientY - r.top}px`);
+        }
+        const el = ev.target.closest?.('[data-tilt]');
+        if (!el || calm() || ev.pointerType !== 'mouse') return;
+        const bb = el.getBoundingClientRect();
+        el.style.setProperty('--rx', `${(0.5 - (ev.clientY - bb.top) / bb.height) * 4}deg`);
+        el.style.setProperty('--ry', `${((ev.clientX - bb.left) / bb.width - 0.5) * 5}deg`);
+      });
     };
     const onOut = (e) => {
       const el = e.target.closest?.('[data-tilt]');
@@ -306,15 +379,17 @@ export function Effects() {
     };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
-    document.addEventListener('pointermove', onMove);
+    document.addEventListener('pointermove', onMove, { passive: true });
     document.addEventListener('pointerout', onOut);
     return () => {
       io.disconnect();
       window.removeEventListener('scroll', onScroll);
       document.removeEventListener('pointermove', onMove);
       document.removeEventListener('pointerout', onOut);
+      cancelAnimationFrame(raf);
+      cancelAnimationFrame(mraf);
     };
-  });
+  }, []);
   return (
     <>
       <i className="progress" aria-hidden="true" />

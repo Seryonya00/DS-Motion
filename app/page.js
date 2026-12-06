@@ -74,7 +74,7 @@ export default async function Home() {
           </div>
           <div className="card stats">
             {S.stats.map((x, i) => (
-              <div key={i} className="stat"><b data-count>{x.value}</b><span>{x.label}</span></div>
+              <div key={i} className="stat"><b data-count className={String(x.value).length > 7 ? 'long' : ''}>{x.value}</b><span>{x.label}</span></div>
             ))}
           </div>
         </section>
