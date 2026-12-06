@@ -149,12 +149,32 @@ function useAos() {
 }
 
 /* 3D-модель GLB: стоит на месте, смотрит на курсор и чуть поворачивается при прокрутке */
-export function Model3D({ src, mode = 'hero', move = 'cursor', angle = 0, flip = false }) {
+export function Model3D({ src, mode = 'hero', move = 'cursor', angle = 0, flip = false, fallback = null }) {
   const ref = useRef(null);
-  const [ok, setOk] = useState(true);
+  const [status, setStatus] = useState('loading');
+  useEffect(() => {
+    setStatus('loading');
+    const el = ref.current;
+    if (!el) return undefined;
+    const done = () => setStatus('ready');
+    const fail = (e) => {
+      console.error('3D model failed to load:', src, e?.detail || e);
+      setStatus('error');
+    };
+    el.addEventListener('load', done);
+    el.addEventListener('error', fail);
+    return () => {
+      el.removeEventListener('load', done);
+      el.removeEventListener('error', fail);
+    };
+  }, [src]);
   useEffect(() => {
     let off = false;
-    import('@google/model-viewer').catch(() => !off && setOk(false));
+    import('@google/model-viewer').catch((e) => {
+      if (off) return;
+      console.error('model-viewer failed to load', e);
+      setStatus('error');
+    });
     const el = ref.current;
     const dist = mode === 'float' ? 130 : 105;
     const base = Number(angle) || 0;
@@ -214,9 +234,10 @@ export function Model3D({ src, mode = 'hero', move = 'cursor', angle = 0, flip =
       document.documentElement.removeEventListener('pointerleave', onLeave);
     };
   }, [mode, move, angle, flip]);
-  if (!ok) return null;
+  if (status === 'error') return fallback;
   return (
     <div className={mode === 'float' ? 'model model-float' : 'model model-hero'} data-aos={mode === 'float' ? 'fade-left' : 'zoom-in'}>
+      {status === 'loading' && <span className="model-load" aria-hidden="true"><i /></span>}
       <model-viewer
         ref={ref}
         src={src}

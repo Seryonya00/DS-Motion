@@ -168,15 +168,16 @@ function ModelField({ value, onChange }) {
   return (
     <div className="a-field">
       <span>3D-модель (файл .glb)</span>
-      <div className="a-media" style={{ gridTemplateColumns: '1fr auto auto' }}>
+      <div className="a-media" style={{ gridTemplateColumns: '1fr auto auto auto' }}>
         <input type="text" value={value === 'off' ? '' : value || ''} onChange={(e) => onChange(e.target.value)} placeholder="Путь /models/имя.glb, ссылка https://…/model.glb или загрузите файл" />
         <label className="a-btn">
           Загрузить .glb
           <input type="file" accept=".glb,model/gltf-binary" onChange={pick} hidden />
         </label>
+        <button type="button" className="a-btn" onClick={() => onChange('')}>По умолчанию</button>
         <button type="button" className="a-btn" onClick={() => onChange('off')}>Убрать</button>
       </div>
-      <em>{state || 'Загрузка через админку: файл до 650 КБ. Большие модели лежат в папке public/models репозитория на GitHub: впишите сюда путь вида /models/имя.glb. Пустое поле = модель по умолчанию, «Убрать» = без модели.'}</em>
+      <em>{state || 'Загрузка через админку: файл до 650 КБ. Большие модели лежат в папке public/models репозитория на GitHub: впишите сюда путь вида /models/имя.glb. «По умолчанию» вернёт вашу голову /models/head.glb, «Убрать» отключит модель.'}</em>
     </div>
   );
 }

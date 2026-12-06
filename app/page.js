@@ -62,7 +62,7 @@ export default async function Home() {
           </div>
           <div className="card object">
             {model && S.modelMode !== 'float' ? (
-              <Model3D src={model} mode="hero" move={S.modelMove} angle={S.modelAngle} flip={!!S.modelFlip} />
+              <Model3D src={model} mode="hero" move={S.modelMove} angle={S.modelAngle} flip={!!S.modelFlip} fallback={<Blob3D color1={S.accent} color2={S.accent2} />} />
             ) : hero ? (
               <img src={hero} alt="" className="hero-img" referrerPolicy="no-referrer" />
             ) : (

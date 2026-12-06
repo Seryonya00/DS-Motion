@@ -250,6 +250,9 @@ h1, .title { background: linear-gradient(100deg, #fff 45%, rgba(255, 255, 255, 0
 .model-hero { position: absolute; inset: 0; z-index: 1; }
 .model-float { position: fixed; right: 2vw; top: calc(16vh + var(--progress, 0) * 42vh); z-index: 30; width: min(300px, 24vw); aspect-ratio: 3 / 4; pointer-events: none; }
 .model model-viewer { pointer-events: none; }
+.model-load { position: absolute; left: 50%; top: 50%; width: 120px; height: 3px; translate: -50% -50%; border-radius: 3px; background: #ffffff1f; overflow: hidden; }
+.model-load i { display: block; width: 40%; height: 100%; background: var(--violet); box-shadow: 0 0 12px var(--violet); animation: loadbar 1.1s ease-in-out infinite; }
+@keyframes loadbar { from { translate: -100% 0; } to { translate: 250% 0; } }
 [data-aos] { will-change: transform, opacity; }
 
 /* Адаптив */
